@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 8. მუდმივი ელექტრული დენი</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; color: var(--text); background: #f8fafc;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-warn { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+  .btn-warn:hover { background: #fecaca; }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 8. მუდმივი ელექტრული დენი</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('full')">სრული წრედი და ემძ (ℰ)</button>
+      <button class="tab-btn" onclick="switchMode('comb')">მიმდევრობითი და პარალელური შეერთება</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: სრული წრედი -->
+  <div id="mode-full" class="grid">
+    <div class="card">
+      <h2>წყაროსა და დატვირთვის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>წყაროს ემძ (ℰ)</span><span class="val-tag" id="lbl-emf">12.0 ვ</span></div>
+        <input type="range" id="in-emf" min="3" max="24" step="1" value="12" oninput="updateFull()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>შიგა წინაღობა (r)</span><span class="val-tag" id="lbl-r">1.0 ომი</span></div>
+        <input type="range" id="in-r" min="0.5" max="4.0" step="0.5" value="1.0" oninput="updateFull()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>გარე რეოსტატი (R)</span><span class="val-tag" id="lbl-R">5.0 ომი</span></div>
+        <input type="range" id="in-R" min="0" max="20" step="0.5" value="5.0" oninput="updateFull()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" onclick="setShortCircuit(false)">↺ ნორმალური რეჟიმი</button>
+        <button class="action btn-warn" onclick="setShortCircuit(true)">⚡ მოკლე ჩართვა (R=0)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>ომის კანონი სრული წრედისთვის:</strong><br>
+        <strong>I = ℰ / (R + r)</strong>.<br>
+        • ძაბვა წყაროს მომჭერებზე: <strong>U = I·R = ℰ − I·r</strong>.<br>
+        • მოკლე ჩართვისას (R = 0) ძაბვა U = 0, ხოლო დენი აღწევს მაქსიმუმს: <strong>Iმ.ჩ = ℰ / r</strong>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">დენის ძალა (I)</div><div class="stat-val" id="tel-fi" style="color:#0d9488;">2.00 ა</div></div>
+        <div class="stat"><div class="stat-label">ძაბვა მომჭერებზე (U)</div><div class="stat-val" id="tel-fu" style="color:#1e3a8a;">10.0 ვ</div></div>
+        <div class="stat"><div class="stat-label">სასარგებლო სიმძლავრე (P)</div><div class="stat-val" id="tel-fp" style="color:#f97316;">20.0 ვტ</div></div>
+        <div class="stat"><div class="stat-label">წყაროს მქკ (η = R/(R+r))</div><div class="stat-val" id="tel-feta">83.3 %</div></div>
+      </div>
+
+      <canvas id="fullCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#dc2626;"></i> დენის მიმართულება (+ -დან − -ისკენ)</span>
+        <span><i class="dot" style="background:#1e3a8a;"></i> ვოლტმეტრი (V)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> ამპერმეტრი (A)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: შეერთებები -->
+  <div id="mode-comb" class="grid hidden">
+    <div class="card">
+      <h2>შეერთების ტიპი და რეზისტორები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>შეერთების სახე</span></div>
+        <select id="sel-conn" onchange="updateComb()">
+          <option value="series">მიმდევრობითი შეერთება (R = R₁ + R₂)</option>
+          <option value="parallel">პარალელური შეერთება (1/R = 1/R₁ + 1/R₂)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>კვების ძაბვა (U)</span><span class="val-tag" id="lbl-cu">12.0 ვ</span></div>
+        <input type="range" id="in-cu" min="6" max="36" step="2" value="12" oninput="updateComb()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>რეზისტორი R₁</span><span class="val-tag" id="lbl-cr1">4.0 ომი</span></div>
+        <input type="range" id="in-cr1" min="2" max="16" step="2" value="4" oninput="updateComb()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>რეზისტორი R₂</span><span class="val-tag" id="lbl-cr2">8.0 ომი</span></div>
+        <input type="range" id="in-cr2" min="2" max="16" step="2" value="8" oninput="updateComb()">
+      </div>
+
+      <div class="hint-box" id="comb-hint">
+        <strong>მიმდევრობითი შეერთება:</strong><br>
+        • დენის ძალა ორივე გამტარში ერთნაირია: <strong>I = I₁ = I₂</strong>.<br>
+        • სრული ძაბვა ტოლია ძაბვათა ჯამისა: <strong>U = U₁ + U₂</strong>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">ექვივალენტური (Rექვ)</div><div class="stat-val" id="tel-req" style="color:#1e3a8a;">12.0 ომი</div></div>
+        <div class="stat"><div class="stat-label">საერთო დენი (I)</div><div class="stat-val" id="tel-itot" style="color:#0d9488;">1.00 ა</div></div>
+        <div class="stat"><div class="stat-label">რეზისტორი R₁ (U₁ / I₁)</div><div class="stat-val" id="tel-r1val" style="font-size:0.9rem;">4.0 ვ | 1.00 ა</div></div>
+        <div class="stat"><div class="stat-label">რეზისტორი R₂ (U₂ / I₂)</div><div class="stat-val" id="tel-r2val" style="font-size:0.9rem;">8.0 ვ | 1.00 ა</div></div>
+      </div>
+
+      <canvas id="combCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#dc2626;"></i> მუხტების მოძრაობა (დენი)</span>
+        <span><i class="dot" style="background:#1e3a8a;"></i> რეზისტორები R₁ და R₂</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  let mode = 'full';
+  let phase = 0;
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'full') || (i === 1 && m === 'comb'));
+    });
+    document.getElementById('mode-full').classList.toggle('hidden', m !== 'full');
+    document.getElementById('mode-comb').classList.toggle('hidden', m !== 'comb');
+    resizeAll();
+  }
+
+  // --- MODE 1: FULL CIRCUIT ---
+  let emf = 12, rInt = 1.0, rExt = 5.0;
+
+  function setShortCircuit(isShort) {
+    document.getElementById('in-R').value = isShort ? 0 : 5.0;
+    updateFull();
+  }
+
+  function updateFull() {
+    emf = parseFloat(document.getElementById('in-emf').value);
+    rInt = parseFloat(document.getElementById('in-r').value);
+    rExt = parseFloat(document.getElementById('in-R').value);
+
+    document.getElementById('lbl-emf').textContent = emf.toFixed(1) + ' ვ';
+    document.getElementById('lbl-r').textContent = rInt.toFixed(1) + ' ომი';
+    document.getElementById('lbl-R').textContent = rExt === 0 ? '0 ომი (მოკლე ჩართვა)' : rExt.toFixed(1) + ' ომი';
+
+    const I = emf / (rExt + rInt);
+    const U = I * rExt;
+    const P = I * I * rExt;
+    const eta = (rExt / (rExt + rInt)) * 100;
+
+    document.getElementById('tel-fi').textContent = I.toFixed(2) + ' ა';
+    document.getElementById('tel-fu').textContent = U.toFixed(1) + ' ვ';
+    document.getElementById('tel-fp').textContent = P.toFixed(1) + ' ვტ';
+    document.getElementById('tel-feta').textContent = eta.toFixed(1) + ' %';
+  }
+
+  function drawFull() {
+    const c = document.getElementById('fullCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const I = emf / (rExt + rInt);
+    const U = I * rExt;
+
+    const leftX = 110, rightX = W - 110;
+    const topY = 75, botY = H - 65;
+
+    // Main circuit loop wire
+    ctx.strokeStyle = rExt === 0 ? '#dc2626' : '#334155';
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(leftX, topY, rightX - leftX, botY - topY);
+
+    // Animated current dots along loop
+    drawLoopDots(ctx, leftX, topY, rightX, botY, I, '#dc2626');
+
+    // Bottom: Battery (EMF, r)
+    const midX = (leftX + rightX) / 2;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(midX - 55, botY - 22, 110, 44);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(midX - 55, botY - 22, 110, 44);
+    ctx.setLineDash([]);
+
+    // Battery plates (+ on left, - on right)
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(midX - 18, botY - 16); ctx.lineTo(midX - 18, botY + 16); ctx.stroke();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(midX - 6, botY - 9); ctx.lineTo(midX - 6, botY + 9); ctx.stroke();
+
+    // Internal resistor r inside battery box
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(midX + 8, botY - 8, 32, 16);
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`r=${rInt}Ω`, midX + 24, botY + 4);
+    ctx.fillText(`ℰ = ${emf} ვ`, midX, botY + 38);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillText('+', midX - 28, botY - 12);
+
+    // Left: Ammeter (A)
+    const midY = (topY + botY) / 2;
+    drawMeter(ctx, leftX, midY, 'A', `${I.toFixed(2)}ა`, '#0d9488');
+
+    // Top: External Resistor / Rheostat (R)
+    ctx.fillStyle = '#dbeafe';
+    ctx.strokeStyle = rExt === 0 ? '#dc2626' : '#1e3a8a';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(midX - 48, topY - 16, 96, 32);
+    ctx.strokeRect(midX - 48, topY - 16, 96, 32);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(rExt === 0 ? 'R = 0 (მოკლე ჩართვა!)' : `R = ${rExt.toFixed(1)} ომი`, midX, topY + 4);
+
+    // Voltmeter in parallel across R
+    const vY = topY - 46;
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(midX - 68, topY); ctx.lineTo(midX - 68, vY);
+    ctx.lineTo(midX + 68, vY); ctx.lineTo(midX + 68, topY);
+    ctx.stroke();
+    drawMeter(ctx, midX, vY, 'V', `${U.toFixed(1)}ვ`, '#1e3a8a');
+
+    if (rExt === 0) {
+      ctx.fillStyle = '#dc2626';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`⚠ ყურადღება: მოკლე ჩართვის დენი Iმ.ჩ = ℰ / r = ${I.toFixed(1)} ა!`, midX, midY);
+    }
+  }
+
+  function drawMeter(ctx, x, y, letter, valText, color) {
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(letter, x, y + 5);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(valText, x, y + 30);
+  }
+
+  function drawLoopDots(ctx, x1, y1, x2, y2, current, color) {
+    if (current <= 0.01) return;
+    const w = x2 - x1, h = y2 - y1;
+    const perim = 2 * (w + h);
+    const spacing = 36;
+    const count = Math.floor(perim / spacing);
+    const shift = (phase * Math.min(8, current)) % spacing;
+
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      let d = (i * spacing + shift) % perim;
+      let px = x1, py = y1;
+      // Clockwise (+ on bottom-left goes up left wire, right on top wire, down right wire, left on bottom)
+      if (d < h) { px = x1; py = y2 - d; }
+      else if (d < h + w) { px = x1 + (d - h); py = y1; }
+      else if (d < 2 * h + w) { px = x2; py = y1 + (d - h - w); }
+      else { px = x2 - (d - 2 * h - w); py = y2; }
+
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // --- MODE 2: SERIES & PARALLEL ---
+  let connType = 'series';
+  let cU = 12, cR1 = 4, cR2 = 8;
+
+  function updateComb() {
+    connType = document.getElementById('sel-conn').value;
+    cU = parseFloat(document.getElementById('in-cu').value);
+    cR1 = parseFloat(document.getElementById('in-cr1').value);
+    cR2 = parseFloat(document.getElementById('in-cr2').value);
+
+    document.getElementById('lbl-cu').textContent = cU.toFixed(1) + ' ვ';
+    document.getElementById('lbl-cr1').textContent = cR1.toFixed(1) + ' ომი';
+    document.getElementById('lbl-cr2').textContent = cR2.toFixed(1) + ' ომი';
+
+    let req = 0, itot = 0, u1 = 0, i1 = 0, u2 = 0, i2 = 0;
+    if (connType === 'series') {
+      req = cR1 + cR2;
+      itot = cU / req;
+      i1 = itot; i2 = itot;
+      u1 = i1 * cR1; u2 = i2 * cR2;
+      document.getElementById('comb-hint').innerHTML = '<strong>მიმდევრობითი შეერთება:</strong><br>• დენის ძალა ორივე გამტარში ერთნაირია: <strong>I = I₁ = I₂</strong>.<br>• სრული ძაბვა ძაბვათა ჯამის ტოლია: <strong>U = U₁ + U₂</strong>, ხოლო <strong>Rექვ = R₁ + R₂</strong>.';
+    } else {
+      req = (cR1 * cR2) / (cR1 + cR2);
+      itot = cU / req;
+      u1 = cU; u2 = cU;
+      i1 = u1 / cR1; i2 = u2 / cR2;
+      document.getElementById('comb-hint').innerHTML = '<strong>პარალელური შეერთება:</strong><br>• ძაბვა ორივე განშტოებაზე ერთნაირია: <strong>U = U₁ = U₂</strong>.<br>• საერთო დენი იტოტება: <strong>I = I₁ + I₂</strong> (მეტი დენი გადის ნაკლები წინაღობის გამტარში).';
+    }
+
+    document.getElementById('tel-req').textContent = req.toFixed(2) + ' ომი';
+    document.getElementById('tel-itot').textContent = itot.toFixed(2) + ' ა';
+    document.getElementById('tel-r1val').textContent = `${u1.toFixed(1)} ვ | ${i1.toFixed(2)} ა`;
+    document.getElementById('tel-r2val').textContent = `${u2.toFixed(1)} ვ | ${i2.toFixed(2)} ა`;
+  }
+
+  function drawComb() {
+    const c = document.getElementById('combCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const leftX = 110, rightX = W - 110;
+    const topY = 75, botY = H - 65;
+    const midX = (leftX + rightX) / 2;
+
+    if (connType === 'series') {
+      const req = cR1 + cR2;
+      const itot = cU / req;
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(leftX, topY, rightX - leftX, botY - topY);
+
+      drawLoopDots(ctx, leftX, topY, rightX, botY, itot, '#dc2626');
+
+      // R1 and R2 on top branch
+      const r1X = leftX + (rightX - leftX) * 0.32;
+      const r2X = leftX + (rightX - leftX) * 0.68;
+      drawResistorBox(ctx, r1X, topY, `R₁ = ${cR1}Ω`, `U₁=${(itot * cR1).toFixed(1)}ვ`);
+      drawResistorBox(ctx, r2X, topY, `R₂ = ${cR2}Ω`, `U₂=${(itot * cR2).toFixed(1)}ვ`);
+    } else {
+      const req = (cR1 * cR2) / (cR1 + cR2);
+      const itot = cU / req;
+      const i1 = cU / cR1;
+      const i2 = cU / cR2;
+
+      const branchTop = topY - 22;
+      const branchMid = topY + 46;
+      const bLeft = leftX + 70, bRight = rightX - 70;
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      // Left side up to split
+      ctx.moveTo(midX - 40, botY); ctx.lineTo(leftX, botY); ctx.lineTo(leftX, topY); ctx.lineTo(bLeft, topY);
+      // Right side from merge down
+      ctx.moveTo(bRight, topY); ctx.lineTo(rightX, topY); ctx.lineTo(rightX, botY); ctx.lineTo(midX + 40, botY);
+      // Upper branch (R1)
+      ctx.moveTo(bLeft, topY); ctx.lineTo(bLeft, branchTop); ctx.lineTo(bRight, branchTop); ctx.lineTo(bRight, topY);
+      // Lower branch (R2)
+      ctx.moveTo(bLeft, topY); ctx.lineTo(bLeft, branchMid); ctx.lineTo(bRight, branchMid); ctx.lineTo(bRight, topY);
+      ctx.stroke();
+
+      // Animated dots on branches
+      drawSegmentDots(ctx, bLeft, branchTop, bRight, branchTop, i1, '#dc2626');
+      drawSegmentDots(ctx, bLeft, branchMid, bRight, branchMid, i2, '#dc2626');
+      drawSegmentDots(ctx, leftX, botY, leftX, topY, itot, '#dc2626');
+      drawSegmentDots(ctx, rightX, topY, rightX, botY, itot, '#dc2626');
+
+      drawResistorBox(ctx, midX, branchTop, `R₁ = ${cR1}Ω`, `I₁=${i1.toFixed(2)}ა`);
+      drawResistorBox(ctx, midX, branchMid, `R₂ = ${cR2}Ω`, `I₂=${i2.toFixed(2)}ა`);
+    }
+
+    // Bottom Power Source
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(midX - 40, botY - 16, 80, 32);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(midX - 10, botY - 15); ctx.lineTo(midX - 10, botY + 15); ctx.stroke();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(midX + 10, botY - 8); ctx.lineTo(midX + 10, botY + 8); ctx.stroke();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`U = ${cU.toFixed(1)} ვ`, midX, botY + 32);
+  }
+
+  function drawSegmentDots(ctx, x1, y1, x2, y2, current, color) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const spacing = 32;
+    const count = Math.max(2, Math.floor(dist / spacing));
+    const shift = (phase * Math.min(8, current)) % spacing;
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const d = (i * spacing + shift) % dist;
+      const t = d / dist;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawResistorBox(ctx, x, y, title, sub) {
+    ctx.fillStyle = '#dbeafe';
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(x - 42, y - 14, 84, 28);
+    ctx.strokeRect(x - 42, y - 14, 84, 28);
+
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, x, y + 4);
+
+    ctx.fillStyle = '#0d9488';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(sub, x, y - 20);
+  }
+
+  // --- ANIMATION LOOP ---
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.04, (now - lastT) / 1000);
+    lastT = now;
+    phase += 25 * dt;
+
+    if (mode === 'full') drawFull();
+    if (mode === 'comb') drawComb();
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    ['fullCanvas', 'combCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement) c.width = Math.max(320, c.parentElement.clientWidth - 32);
+    });
+    updateFull();
+    updateComb();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
