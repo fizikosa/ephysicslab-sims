@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 1. კინემატიკის ვირტუალური ლაბორატორია</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .badge { background: var(--accent); font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 320px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 12px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.9rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.05rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .graphs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 700px) { .graphs-row { grid-template-columns: 1fr; } }
+  .graph-box h3 { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .toggle-box {
+    display: flex; align-items: center; gap: 8px; background: #fff7ed; border: 1px solid #fed7aa;
+    padding: 8px 10px; border-radius: 8px; margin-top: 10px; font-size: 0.84rem; font-weight: 600; color: #9a3412;
+  }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab </span> |</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('linear')">წრფივი მოძრაობა და გრაფიკები</button>
+      <button class="tab-btn" onclick="switchMode('circular')">მოძრაობა წრეწირზე</button>
+    </div>
+  </header>
+
+  <!-- REZHIMI 1: WRFIWI MODZRAOBA -->
+  <div id="mode-linear" class="grid">
+    <div class="card">
+      <h2>პარამეტრების მართვა</h2>
+      
+      <div class="control-group">
+        <div class="control-header"><span>საწყისი კოორდინატი (x₀)</span><span class="val-tag" id="lbl-x0">0 მ</span></div>
+        <input type="range" id="in-x0" min="-40" max="40" step="5" value="0" oninput="resetLinear()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>საწყისი სიჩქარე (v₀ₓ)</span><span class="val-tag" id="lbl-v0">10 მ/წმ</span></div>
+        <input type="range" id="in-v0" min="-20" max="20" step="2" value="10" oninput="resetLinear()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>აჩქარება (aₓ)</span><span class="val-tag" id="lbl-a">-2 მ/წმ²</span></div>
+        <input type="range" id="in-a" min="-6" max="6" step="0.5" value="-2" oninput="resetLinear()">
+      </div>
+
+      <div class="toggle-box">
+        <input type="checkbox" id="chk-body2" onchange="resetLinear()">
+        <label for="chk-body2">მეორე სხეულის ჩართვა (შეხვედრის ამოცანა)</label>
+      </div>
+
+      <div id="body2-controls" class="hidden" style="margin-top:10px; padding-top:8px; border-top:1px dashed #fed7aa;">
+        <div class="control-group">
+          <div class="control-header"><span>სხეული B: საწყისი x₀₂</span><span class="val-tag" id="lbl-x02">40 მ</span></div>
+          <input type="range" id="in-x02" min="-40" max="60" step="5" value="40" oninput="resetLinear()">
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>სხეული B: მუდმივი v₂</span><span class="val-tag" id="lbl-v2">-5 მ/წმ</span></div>
+          <input type="range" id="in-v2" min="-15" max="15" step="1" value="-5" oninput="resetLinear()">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-lin" onclick="toggleLinear()">▶ გაშვება</button>
+        <button class="action btn-reset" onclick="resetLinear()">↺ თავიდან</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">საგამოცდო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setPreset(0, 12, 0, false)">თანაბარი მოძრაობა</button>
+        <button class="preset-btn" onclick="setPreset(-30, 0, 4, false)">აჩქარებული (v₀=0)</button>
+        <button class="preset-btn" onclick="setPreset(0, 16, -4, false)">დამუხრუჭება და უკუსვლა</button>
+        <button class="preset-btn" onclick="setPreset(-30, 10, 2, true)">შეხვედრა გზაზე</button>
+      </div>
+
+      <div class="hint-box" id="lin-hint">
+        <strong>მინიშნება:</strong> დააკვირდი v_x(t) გრაფიკის ქვეშ დაფერილ ფართობს — ის რიცხობრივად გავლილი მანძილის ტოლია. როცა v_x კვეთს დროის ღერძს (v_x=0), სხეული იცვლის მოძრაობის მიმართულებას!
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">დრო (t)</div><div class="stat-val" id="tel-t">0.00 წმ</div></div>
+        <div class="stat"><div class="stat-label">კოორდინატი (x)</div><div class="stat-val" id="tel-x">0.0 მ</div></div>
+        <div class="stat"><div class="stat-label">სიჩქარე (vₓ)</div><div class="stat-val" id="tel-v">10.0 მ/წმ</div></div>
+        <div class="stat"><div class="stat-label">გავლილი მანძილი (s)</div><div class="stat-val" id="tel-s">0.0 მ</div></div>
+      </div>
+
+      <canvas id="trackCanvas" height="125"></canvas>
+
+      <div class="graphs-row">
+        <div class="graph-box">
+          <h3><span>კოორდინატი x(t)</span><span style="color:var(--primary)">პარაბოლა / წრფე</span></h3>
+          <canvas id="xtCanvas" height="210"></canvas>
+        </div>
+        <div class="graph-box">
+          <h3><span>სიჩქარე vₓ(t)</span><span style="color:var(--teal)">ფართობი = გადაადგილება</span></h3>
+          <canvas id="vtCanvas" height="210"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REZHIMI 2: WREWIRZE MODZRAOBA -->
+  <div id="mode-circular" class="grid hidden">
+    <div class="card">
+      <h2>წრეწირზე მოძრაობის პარამეტრები</h2>
+      
+      <div class="control-group">
+        <div class="control-header"><span>რადიუსი (R)</span><span class="val-tag" id="lbl-r">2.0 მ</span></div>
+        <input type="range" id="in-r" min="1" max="5" step="0.5" value="2" oninput="updateCircParams()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ბრუნვის პერიოდი (T)</span><span class="val-tag" id="lbl-T">4.0 წმ</span></div>
+        <input type="range" id="in-T" min="1" max="8" step="0.5" value="4" oninput="updateCircParams()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-circ" onclick="toggleCirc()">❚❚ პაუზა</button>
+        <button class="action btn-reset" onclick="resetCirc()">↺ თავიდან</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>ვექტორების ანალიზი:</strong><br>
+        • <span style="color:#0d9488; font-weight:700;">მწვანე ისარი (v)</span> — წირითი სიჩქარე, მიმართულია წრეწირის მხების გასწვრივ.<br>
+        • <span style="color:#f97316; font-weight:700;">ნარინჯისფერი ისარი (a_ც)</span> — ცენტრისკენული აჩქარება, ყოველთვის მიმართულია ცენტრისკენ და მართობულია სიჩქარისა (a_ც = v^2/R} = omega^2/R).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">სიხშირე (ν = 1/T)</div><div class="stat-val" id="tel-nu">0.25 ჰც</div></div>
+        <div class="stat"><div class="stat-label">კუთხური სიჩქარე (ω)</div><div class="stat-val" id="tel-w">1.57 რად/წმ</div></div>
+        <div class="stat"><div class="stat-label">წირითი სიჩქარე (v)</div><div class="stat-val" id="tel-cv">3.14 მ/წმ</div></div>
+        <div class="stat"><div class="stat-label">ცენტრისკენული (aც)</div><div class="stat-val" id="tel-ac">4.93 მ/წმ²</div></div>
+      </div>
+
+      <canvas id="circCanvas" height="360"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentMode = 'linear';
+  function switchMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && mode === 'linear') || (i === 1 && mode === 'circular'));
+    });
+    document.getElementById('mode-linear').classList.toggle('hidden', mode !== 'linear');
+    document.getElementById('mode-circular').classList.toggle('hidden', mode !== 'circular');
+    resizeAll();
+  }
+
+  // --- LINEAR MOTION ---
+  let linRunning = false;
+  let t = 0, maxT = 12;
+  let x0 = 0, v0 = 10, a = -2;
+  let body2Active = false, x02 = 40, v2 = -5;
+  let history = [];
+  let totalDist = 0, prevX = 0;
+
+  function setPreset(nx0, nv0, na, b2) {
+    document.getElementById('in-x0').value = nx0;
+    document.getElementById('in-v0').value = nv0;
+    document.getElementById('in-a').value = na;
+    document.getElementById('chk-body2').checked = b2;
+    resetLinear();
+  }
+
+  function resetLinear() {
+    linRunning = false;
+    document.getElementById('btn-play-lin').textContent = '▶ გაშვება';
+    t = 0;
+    x0 = parseFloat(document.getElementById('in-x0').value);
+    v0 = parseFloat(document.getElementById('in-v0').value);
+    a = parseFloat(document.getElementById('in-a').value);
+    body2Active = document.getElementById('chk-body2').checked;
+    document.getElementById('body2-controls').classList.toggle('hidden', !body2Active);
+    x02 = parseFloat(document.getElementById('in-x02').value);
+    v2 = parseFloat(document.getElementById('in-v2').value);
+
+    document.getElementById('lbl-x0').textContent = x0 + ' მ';
+    document.getElementById('lbl-v0').textContent = v0 + ' მ/წმ';
+    document.getElementById('lbl-a').textContent = a + ' მ/წმ²';
+    document.getElementById('lbl-x02').textContent = x02 + ' მ';
+    document.getElementById('lbl-v2').textContent = v2 + ' მ/წმ';
+
+    prevX = x0;
+    totalDist = 0;
+    history = [{ t: 0, x: x0, v: v0, x2: x02 }];
+    updateTelemetry(x0, v0);
+    drawLinearAll();
+  }
+
+  function toggleLinear() {
+    if (t >= maxT) resetLinear();
+    linRunning = !linRunning;
+    document.getElementById('btn-play-lin').textContent = linRunning ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function updateTelemetry(x, v) {
+    document.getElementById('tel-t').textContent = t.toFixed(2) + ' წმ';
+    document.getElementById('tel-x').textContent = x.toFixed(1) + ' მ';
+    document.getElementById('tel-v').textContent = v.toFixed(1) + ' მ/წმ';
+    document.getElementById('tel-s').textContent = totalDist.toFixed(1) + ' მ';
+  }
+
+  function drawLinearAll() {
+    drawTrack();
+    drawXT();
+    drawVT();
+  }
+
+  function drawTrack() {
+    const c = document.getElementById('trackCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const minX = -60, maxX = 60;
+    const toPx = val => ((val - minX) / (maxX - minX)) * (W - 60) + 30;
+
+    // Axis line
+    const yAxis = H * 0.65;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(20, yAxis); ctx.lineTo(W - 20, yAxis); ctx.stroke();
+
+    // Ticks
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'center';
+    for (let m = -60; m <= 60; m += 10) {
+      const px = toPx(m);
+      ctx.beginPath(); ctx.moveTo(px, yAxis - 5); ctx.lineTo(px, yAxis + 5); ctx.stroke();
+      ctx.fillText(m + 'მ', px, yAxis + 18);
+    }
+
+    // Current positions
+    const cur = history[history.length - 1];
+    const px1 = toPx(Math.max(minX, Math.min(maxX, cur.x)));
+
+    // Body 1
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(px1 - 14, yAxis - 26, 28, 22);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('A', px1, yAxis - 11);
+
+    // Velocity vector
+    if (Math.abs(cur.v) > 0.2) {
+      const vLen = Math.max(-55, Math.min(55, cur.v * 2.5));
+      drawArrow(ctx, px1, yAxis - 34, px1 + vLen, yAxis - 34, '#0d9488');
+    }
+
+    // Body 2
+    if (body2Active) {
+      const px2 = toPx(Math.max(minX, Math.min(maxX, cur.x2)));
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(px2 - 14, yAxis - 26, 28, 22);
+      ctx.fillStyle = '#fff';
+      ctx.fillText('B', px2, yAxis - 11);
+      if (Math.abs(cur.x - cur.x2) < 1.2) {
+        ctx.fillStyle = '#dc2626';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('შეხვედრა! x = ' + cur.x.toFixed(1) + ' მ', W / 2, 22);
+      }
+    }
+  }
+
+  function drawXT() {
+    const c = document.getElementById('xtCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 38, padR = 14, padT = 14, padB = 24;
+    const gW = W - padL - padR, gH = H - padT - padB;
+    const minY = -60, maxY = 60;
+    const toX = time => padL + (time / maxT) * gW;
+    const toY = val => padT + ((maxY - val) / (maxY - minY)) * gH;
+
+    drawGrid(ctx, padL, padT, gW, gH, toY(0), 'x (მ)', 't (წმ)');
+
+    // Body 1 curve
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    history.forEach((p, idx) => {
+      const px = toX(p.t), py = Math.max(padT, Math.min(padT + gH, toY(p.x)));
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // Body 2 line
+    if (body2Active) {
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      history.forEach((p, idx) => {
+        const px = toX(p.t), py = Math.max(padT, Math.min(padT + gH, toY(p.x2)));
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  function drawVT() {
+    const c = document.getElementById('vtCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 38, padR = 14, padT = 14, padB = 24;
+    const gW = W - padL - padR, gH = H - padT - padB;
+    const minY = -30, maxY = 30;
+    const toX = time => padL + (time / maxT) * gW;
+    const toY = val => padT + ((maxY - val) / (maxY - minY)) * gH;
+    const zeroY = toY(0);
+
+    drawGrid(ctx, padL, padT, gW, gH, zeroY, 'v (მ/წმ)', 't (წმ)');
+
+    if (history.length > 1) {
+      // Shaded area under v(t)
+      ctx.fillStyle = 'rgba(13, 148, 136, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(toX(history[0].t), zeroY);
+      history.forEach(p => {
+        ctx.lineTo(toX(p.t), Math.max(padT, Math.min(padT + gH, toY(p.v))));
+      });
+      ctx.lineTo(toX(history[history.length - 1].t), zeroY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Line
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      history.forEach((p, idx) => {
+        const px = toX(p.t), py = Math.max(padT, Math.min(padT + gH, toY(p.v)));
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+  }
+
+  function drawGrid(ctx, padL, padT, gW, gH, zeroY, yLabel, xLabel) {
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (gH / 4) * i;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gW, y); ctx.stroke();
+    }
+    for (let i = 0; i <= 6; i++) {
+      const x = padL + (gW / 6) * i;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gH); ctx.stroke();
+    }
+    // Axes
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(padL + gW, zeroY); ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(yLabel, 6, padT + 10);
+    ctx.fillText(xLabel, padL + gW - 26, zeroY - 6);
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color) {
+    const head = 7;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+  }
+
+  // --- CIRCULAR MOTION ---
+  let circRunning = true;
+  let angle = 0;
+  let R = 2.0, T_period = 4.0;
+
+  function updateCircParams() {
+    R = parseFloat(document.getElementById('in-r').value);
+    T_period = parseFloat(document.getElementById('in-T').value);
+    document.getElementById('lbl-r').textContent = R.toFixed(1) + ' მ';
+    document.getElementById('lbl-T').textContent = T_period.toFixed(1) + ' წმ';
+
+    const nu = 1 / T_period;
+    const w = 2 * Math.PI * nu;
+    const v = w * R;
+    const ac = w * w * R;
+
+    document.getElementById('tel-nu').textContent = nu.toFixed(2) + ' ჰც';
+    document.getElementById('tel-w').textContent = w.toFixed(2) + ' რად/წმ';
+    document.getElementById('tel-cv').textContent = v.toFixed(2) + ' მ/წმ';
+    document.getElementById('tel-ac').textContent = ac.toFixed(2) + ' მ/წმ²';
+  }
+
+  function toggleCirc() {
+    circRunning = !circRunning;
+    document.getElementById('btn-play-circ').textContent = circRunning ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function resetCirc() {
+    angle = 0;
+    updateCircParams();
+  }
+
+  function drawCircular() {
+    const c = document.getElementById('circCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2;
+    const pxR = 35 + R * 22;
+
+    // Circle path
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.arc(cx, cy, pxR, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+
+    // Particle position (counterclockwise standard math angle)
+    const px = cx + pxR * Math.cos(angle);
+    const py = cy - pxR * Math.sin(angle);
+
+    // Radius line
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+
+    // Centripetal acceleration vector (towards center)
+    const acLen = Math.min(pxR * 0.8, 25 + ((2 * Math.PI / T_period) ** 2 * R) * 4);
+    const acX = px - acLen * Math.cos(angle);
+    const acY = py + acLen * Math.sin(angle);
+    drawArrow(ctx, px, py, acX, acY, '#f97316');
+
+    // Tangential velocity vector (tangent counterclockwise)
+    const vLen = Math.min(110, 30 + (2 * Math.PI * R / T_period) * 10);
+    const vx = px - vLen * Math.sin(angle);
+    const vy = py - vLen * Math.cos(angle);
+    drawArrow(ctx, px, py, vx, vy, '#0d9488');
+
+    // Particle
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.fill();
+
+    // Labels
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillStyle = '#0d9488';
+    ctx.fillText('v', vx + 8, vy - 6);
+    ctx.fillStyle = '#f97316';
+    ctx.fillText('aც', acX + 8, acY + 12);
+  }
+
+  // --- MAIN LOOP ---
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (currentMode === 'linear' && linRunning) {
+      t += dt;
+      if (t >= maxT) { t = maxT; linRunning = false; document.getElementById('btn-play-lin').textContent = '▶ გაშვება'; }
+      const x = x0 + v0 * t + 0.5 * a * t * t;
+      const v = v0 + a * t;
+      const x2 = x02 + v2 * t;
+      totalDist += Math.abs(x - prevX);
+      prevX = x;
+      history.push({ t, x, v, x2 });
+      updateTelemetry(x, v);
+      drawLinearAll();
+    }
+
+    if (currentMode === 'circular') {
+      if (circRunning) {
+        const w = (2 * Math.PI) / T_period;
+        angle = (angle + w * dt) % (Math.PI * 2);
+      }
+      drawCircular();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    ['trackCanvas', 'xtCanvas', 'vtCanvas', 'circCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement) c.width = c.parentElement.clientWidth - 32;
+    });
+    if (document.getElementById('trackCanvas').width < 100) {
+      document.getElementById('trackCanvas').width = 650;
+      document.getElementById('xtCanvas').width = 310;
+      document.getElementById('vtCanvas').width = 310;
+      document.getElementById('circCanvas').width = 650;
+    }
+    drawLinearAll();
+    drawCircular();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  updateCircParams();
+  resetLinear();
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
