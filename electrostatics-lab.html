@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 7. ელექტროსტატიკა</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; color: var(--text); background: #f8fafc;
+  }
+  .toggle-box {
+    display: flex; align-items: center; gap: 8px; background: #fff7ed; border: 1px solid #fed7aa;
+    padding: 8px 10px; border-radius: 8px; margin-top: 10px; font-size: 0.84rem; font-weight: 600; color: #9a3412;
+  }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 7. ელექტროსტატიკა</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('coulomb')">კულონის კანონი და ველის ძალწირები</button>
+      <button class="tab-btn" onclick="switchMode('capacitor')">ერთგვაროვანი ველი და კონდენსატორი</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: კულონის კანონი -->
+  <div id="mode-coulomb" class="grid">
+    <div class="card">
+      <h2>მუხტებისა და გარემოს პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>პირველი მუხტი (q₁)</span><span class="val-tag" id="lbl-q1">+4.0 მკკ</span></div>
+        <input type="range" id="in-q1" min="-8" max="8" step="1" value="4" oninput="updateCoulomb()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მეორე მუხტი (q₂)</span><span class="val-tag" id="lbl-q2">-4.0 მკკ</span></div>
+        <input type="range" id="in-q2" min="-8" max="8" step="1" value="-4" oninput="updateCoulomb()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მანძილი მუხტებს შორის (r)</span><span class="val-tag" id="lbl-r">0.30 მ</span></div>
+        <input type="range" id="in-r" min="0.15" max="0.60" step="0.05" value="0.30" oninput="updateCoulomb()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>გარემო (დიელექტრიკული შეღწევადობა ε)</span></div>
+        <select id="sel-eps" onchange="updateCoulomb()">
+          <option value="1">ვაკუუმი / ჰაერი (ε = 1)</option>
+          <option value="2.1">ნავთი (ε = 2.1)</option>
+          <option value="4.5">მინა (ε = 4.5)</option>
+          <option value="81">წყალი (ε = 81)</option>
+        </select>
+      </div>
+
+      <div class="toggle-box">
+        <input type="checkbox" id="chk-lines" checked onchange="drawCoulomb()">
+        <label for="chk-lines">ელექტრული ველის ძალწირების ჩვენება</label>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setCoulombPreset(4, -4, 0.30, 1)">დიპოლი (+q და -q)</button>
+        <button class="preset-btn" onclick="setCoulombPreset(5, 5, 0.30, 1)">ერთნაირი მუხტების განზიდვა</button>
+        <button class="preset-btn" onclick="setCoulombPreset(4, -4, 0.15, 1)">ორჯერ მიახლოება (F × 4)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>კულონის კანონი (k = 9·10⁹ ნ·მ²/კ²):</strong><br>
+        <strong>F = k · |q₁ · q₂| / (ε · r²)</strong>.<br>
+        • მანძილის 2-ჯერ შემცირებით ურთიერთქმედების ძალა <strong>4-ჯერ იზრდება</strong>.<br>
+        • დიელექტრიკულ გარემოში (ε &gt; 1) ძალა ε-ჯერ მცირდება.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">კულონის ძალა (F)</div><div class="stat-val" id="tel-cf" style="color:#0d9488;">1.60 ნ</div></div>
+        <div class="stat"><div class="stat-label">ურთიერთქმედება</div><div class="stat-val" id="tel-ctype" style="font-size:0.9rem;">მიზიდვა</div></div>
+        <div class="stat"><div class="stat-label">ველის დაძაბულობა (E₁)</div><div class="stat-val" id="tel-ce1">400 კვ/მ</div></div>
+        <div class="stat"><div class="stat-label">გარემო (ε)</div><div class="stat-val" id="tel-ceps">1.0</div></div>
+      </div>
+
+      <canvas id="coulombCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#dc2626;"></i> დადებითი მუხტი (+q)</span>
+        <span><i class="dot" style="background:#2563eb;"></i> უარყოფითი მუხტი (-q)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> კულონის ძალის ვექტორები (F₁₂, F₂₁)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: ერთგვაროვანი ველი და კონდენსატორი -->
+  <div id="mode-capacitor" class="grid hidden">
+    <div class="card">
+      <h2>კონდენსატორისა და მუხტის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>ძაბვა ფირფიტებს შორის (U)</span><span class="val-tag" id="lbl-cu">200 ვ</span></div>
+        <input type="range" id="in-cu" min="50" max="500" step="50" value="200" oninput="updateCapacitor()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მანძილი ფირფიტებს შორის (d)</span><span class="val-tag" id="lbl-cd">10 სმ (0.10 მ)</span></div>
+        <input type="range" id="in-cd" min="4" max="20" step="2" value="10" oninput="updateCapacitor()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>საცდელი მუხტი (q₀)</span><span class="val-tag" id="lbl-cq">+2.0 მკკ</span></div>
+        <input type="range" id="in-cq" min="-5" max="5" step="1" value="2" oninput="updateCapacitor()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მუხტის პოზიცია (+ ფირფიტიდან x)</span><span class="val-tag" id="lbl-cx">5.0 სმ</span></div>
+        <input type="range" id="in-cx" min="0" max="10" step="0.5" value="5" oninput="updateCapacitor()">
+      </div>
+
+      <div class="hint-box">
+        <strong>ერთგვაროვანი ელექტრული ველი:</strong><br>
+        • დაძაბულობა ველის ყველა წერტილში ერთნაირია: <strong>E = U / d</strong>.<br>
+        • მუხტზე მოქმედი ძალა: <strong>F = q₀ · E</strong>.<br>
+        • ველის მიერ შესრულებული მუშაობა მუხტის გადაადგილებისას: <strong>A = q₀ · E · x = q₀ · (φ₁ − φ)</strong>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">დაძაბულობა (E = U/d)</div><div class="stat-val" id="tel-capE" style="color:#1e3a8a;">2000 ვ/მ</div></div>
+        <div class="stat"><div class="stat-label">ძალა მუხტზე (F = q₀E)</div><div class="stat-val" id="tel-capF" style="color:#0d9488;">4.0 მნ</div></div>
+        <div class="stat"><div class="stat-label">წერტილის პოტენციალი (φ)</div><div class="stat-val" id="tel-capPhi" style="color:#7c3aed;">100 ვ</div></div>
+        <div class="stat"><div class="stat-label">ველის მუშაობა (A)</div><div class="stat-val" id="tel-capA">0.20 მჯ</div></div>
+      </div>
+
+      <canvas id="capCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#dc2626;"></i> დადებითი ფირფიტა (+U)</span>
+        <span><i class="dot" style="background:#2563eb;"></i> უარყოფითი ფირფიტა (0 ვ)</span>
+        <span><i class="dot" style="background:#94a3b8;"></i> ერთგვაროვანი ველის ძალწირები (E)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> მუხტზე მოქმედი ძალა (F)</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  const kCoulomb = 9e9;
+  let mode = 'coulomb';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'coulomb') || (i === 1 && m === 'capacitor'));
+    });
+    document.getElementById('mode-coulomb').classList.toggle('hidden', m !== 'coulomb');
+    document.getElementById('mode-capacitor').classList.toggle('hidden', m !== 'capacitor');
+    resizeAll();
+  }
+
+  // --- MODE 1: COULOMB'S LAW ---
+  let cq1 = 4, cq2 = -4, cr = 0.30, ceps = 1;
+
+  function setCoulombPreset(q1, q2, r, eps) {
+    document.getElementById('in-q1').value = q1;
+    document.getElementById('in-q2').value = q2;
+    document.getElementById('in-r').value = r;
+    document.getElementById('sel-eps').value = eps;
+    updateCoulomb();
+  }
+
+  function updateCoulomb() {
+    cq1 = parseFloat(document.getElementById('in-q1').value);
+    cq2 = parseFloat(document.getElementById('in-q2').value);
+    cr = parseFloat(document.getElementById('in-r').value);
+    ceps = parseFloat(document.getElementById('sel-eps').value);
+
+    document.getElementById('lbl-q1').textContent = (cq1 > 0 ? '+' : '') + cq1.toFixed(1) + ' მკკ';
+    document.getElementById('lbl-q2').textContent = (cq2 > 0 ? '+' : '') + cq2.toFixed(1) + ' მკკ';
+    document.getElementById('lbl-r').textContent = cr.toFixed(2) + ' მ';
+
+    const q1C = Math.abs(cq1) * 1e-6;
+    const q2C = Math.abs(cq2) * 1e-6;
+    const F = (kCoulomb * q1C * q2C) / (ceps * cr * cr);
+    const E1 = (kCoulomb * q1C) / (ceps * cr * cr); // V/m
+
+    document.getElementById('tel-cf').textContent = F >= 1 ? F.toFixed(2) + ' ნ' : (F * 1000).toFixed(1) + ' მნ';
+    document.getElementById('tel-ce1').textContent = (E1 / 1000).toFixed(0) + ' კვ/მ';
+    document.getElementById('tel-ceps').textContent = ceps.toFixed(1);
+
+    const typeEl = document.getElementById('tel-ctype');
+    if (cq1 === 0 || cq2 === 0) {
+      typeEl.textContent = 'ნულოვანი (q = 0)';
+      typeEl.style.color = '#64748b';
+    } else if (cq1 * cq2 < 0) {
+      typeEl.textContent = 'მიზიდვა (სხვადასხვა)';
+      typeEl.style.color = '#0d9488';
+    } else {
+      typeEl.textContent = 'განზიდვა (ერთნაირი)';
+      typeEl.style.color = '#dc2626';
+    }
+
+    drawCoulomb();
+  }
+
+  function drawCoulomb() {
+    const c = document.getElementById('coulombCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Medium background tint
+    if (ceps > 1) {
+      ctx.fillStyle = ceps > 10 ? 'rgba(14, 165, 233, 0.08)' : 'rgba(245, 158, 11, 0.08)';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const cy = H * 0.48;
+    const pxDist = (cr / 0.65) * (W - 220);
+    const x1 = W / 2 - pxDist / 2;
+    const x2 = W / 2 + pxDist / 2;
+
+    // Electric field lines (numerical integration of E field)
+    if (document.getElementById('chk-lines').checked && (cq1 !== 0 || cq2 !== 0)) {
+      drawFieldLines(ctx, W, H, x1, cy, cq1, x2, cy, cq2);
+    }
+
+    // Distance ruler below charges
+    const ruleY = cy + 68;
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, ruleY - 6); ctx.lineTo(x1, ruleY + 6);
+    ctx.moveTo(x2, ruleY - 6); ctx.lineTo(x2, ruleY + 6);
+    ctx.moveTo(x1, ruleY); ctx.lineTo(x2, ruleY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`r = ${cr.toFixed(2)} მ`, W / 2, ruleY + 18);
+
+    // Force vectors
+    if (cq1 !== 0 && cq2 !== 0) {
+      const q1C = Math.abs(cq1) * 1e-6;
+      const q2C = Math.abs(cq2) * 1e-6;
+      const F = (kCoulomb * q1C * q2C) / (ceps * cr * cr);
+      const vecLen = Math.min(95, Math.max(24, Math.sqrt(F) * 42));
+      const attract = (cq1 * cq2) < 0;
+
+      const dir1 = attract ? 1 : -1;
+      const dir2 = attract ? -1 : 1;
+
+      drawArrow(ctx, x1, cy - 34, x1 + dir1 * vecLen, cy - 34, '#0d9488', 'F₂₁', 0, -8);
+      drawArrow(ctx, x2, cy - 34, x2 + dir2 * vecLen, cy - 34, '#0d9488', 'F₁₂', 0, -8);
+    }
+
+    // Charge spheres
+    drawChargeSphere(ctx, x1, cy, cq1, 'q₁');
+    drawChargeSphere(ctx, x2, cy, cq2, 'q₂');
+  }
+
+  function drawChargeSphere(ctx, x, y, q, name) {
+    const r = 18 + Math.abs(q) * 1.1;
+    let fill = '#94a3b8', stroke = '#475569';
+    if (q > 0) { fill = '#ef4444'; stroke = '#991b1b'; }
+    else if (q < 0) { fill = '#3b82f6'; stroke = '#1e40af'; }
+
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    const signStr = q > 0 ? `+${q}` : (q < 0 ? `${q}` : '0');
+    ctx.fillText(signStr, x, y + 4);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`${name} (${signStr} მკკ)`, x, y + r + 18);
+  }
+
+  function drawFieldLines(ctx, W, H, x1, y1, q1, x2, y2, q2) {
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+    ctx.lineWidth = 1.3;
+
+    const sources = [];
+    if (q1 !== 0) sources.push({ x: x1, y: y1, q: q1 });
+    if (q2 !== 0) sources.push({ x: x2, y: y2, q: q2 });
+
+    sources.forEach(src => {
+      const sign = src.q > 0 ? 1 : -1;
+      const numLines = Math.max(8, Math.abs(src.q) * 3);
+      for (let i = 0; i < numLines; i++) {
+        const ang = (i / numLines) * Math.PI * 2;
+        let px = src.x + Math.cos(ang) * 20;
+        let py = src.y + Math.sin(ang) * 20;
+
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        for (let step = 0; step < 110; step++) {
+          let ex = 0, ey = 0;
+          sources.forEach(s => {
+            const dx = px - s.x;
+            const dy = py - s.y;
+            const d2 = dx * dx + dy * dy + 25;
+            const d = Math.sqrt(d2);
+            ex += (s.q * dx) / (d2 * d);
+            ey += (s.q * dy) / (d2 * d);
+          });
+          const eMag = Math.sqrt(ex * ex + ey * ey);
+          if (eMag < 1e-7) break;
+          px += sign * (ex / eMag) * 6;
+          py += sign * (ey / eMag) * 6;
+          ctx.lineTo(px, py);
+
+          if (px < 0 || px > W || py < 0 || py > H) break;
+          const distOther = Math.hypot(px - (src === sources[0] ? x2 : x1), py - y1);
+          if (distOther < 18) break;
+        }
+        ctx.stroke();
+      }
+    });
+  }
+
+  // --- MODE 2: UNIFORM FIELD / CAPACITOR ---
+  let capU = 200, capD_cm = 10, capQ = 2, capX_cm = 5;
+
+  function updateCapacitor() {
+    capU = parseFloat(document.getElementById('in-cu').value);
+    capD_cm = parseFloat(document.getElementById('in-cd').value);
+    capQ = parseFloat(document.getElementById('in-cq').value);
+
+    const xSlider = document.getElementById('in-cx');
+    xSlider.max = capD_cm;
+    if (parseFloat(xSlider.value) > capD_cm) xSlider.value = capD_cm / 2;
+    capX_cm = parseFloat(xSlider.value);
+
+    const d_m = capD_cm / 100;
+    const x_m = capX_cm / 100;
+    const E = capU / d_m; // V/m
+    const q_C = capQ * 1e-6;
+    const F_mN = Math.abs(q_C * E) * 1000;
+    const phi = capU * (1 - capX_cm / capD_cm);
+    const work_mJ = (q_C * E * x_m) * 1000;
+
+    document.getElementById('lbl-cu').textContent = capU + ' ვ';
+    document.getElementById('lbl-cd').textContent = `${capD_cm} სმ (${d_m.toFixed(2)} მ)`;
+    document.getElementById('lbl-cq').textContent = (capQ > 0 ? '+' : '') + capQ.toFixed(1) + ' მკკ';
+    document.getElementById('lbl-cx').textContent = capX_cm.toFixed(1) + ' სმ';
+
+    document.getElementById('tel-capE').textContent = Math.round(E) + ' ვ/მ';
+    document.getElementById('tel-capF').textContent = F_mN.toFixed(2) + ' მნ';
+    document.getElementById('tel-capPhi').textContent = Math.round(phi) + ' ვ';
+    document.getElementById('tel-capA').textContent = work_mJ.toFixed(2) + ' მჯ';
+
+    drawCapacitor(E, F_mN);
+  }
+
+  function drawCapacitor(E, F_mN) {
+    const c = document.getElementById('capCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const plateH = H - 90;
+    const plateY = 42;
+    const maxGapPx = W - 180;
+    const gapPx = (capD_cm / 20) * maxGapPx;
+    const leftPlateX = W / 2 - gapPx / 2;
+    const rightPlateX = W / 2 + gapPx / 2;
+
+    // Uniform field horizontal lines with arrows
+    const lineCount = 7;
+    for (let i = 1; i <= lineCount; i++) {
+      const ly = plateY + (plateH / (lineCount + 1)) * i;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(leftPlateX + 12, ly); ctx.lineTo(rightPlateX - 12, ly); ctx.stroke();
+
+      // Small arrow in middle
+      const midX = W / 2;
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(midX + 6, ly);
+      ctx.lineTo(midX - 4, ly - 4);
+      ctx.lineTo(midX - 4, ly + 4);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Positive Left Plate
+    ctx.fillStyle = '#fee2e2';
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(leftPlateX - 14, plateY, 14, plateH);
+    ctx.strokeRect(leftPlateX - 14, plateY, 14, plateH);
+
+    // Negative Right Plate
+    ctx.fillStyle = '#dbeafe';
+    ctx.strokeStyle = '#2563eb';
+    ctx.fillRect(rightPlateX, plateY, 14, plateH);
+    ctx.strokeRect(rightPlateX, plateY, 14, plateH);
+
+    // + and - signs on plates
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'center';
+    for (let i = 1; i <= 6; i++) {
+      const sy = plateY + (plateH / 7) * i + 4;
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('+', leftPlateX - 7, sy);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText('−', rightPlateX + 7, sy);
+    }
+
+    // Plate potential labels
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillStyle = '#dc2626';
+    ctx.fillText(`φ₁ = +${capU} ვ`, leftPlateX - 7, plateY - 10);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillText(`φ₂ = 0 ვ`, rightPlateX + 7, plateY - 10);
+
+    // Test charge position
+    const fracX = capD_cm > 0 ? (capX_cm / capD_cm) : 0;
+    const qx = leftPlateX + 16 + fracX * Math.max(0, gapPx - 32);
+    const qy = plateY + plateH / 2;
+
+    // Force vector on test charge
+    if (capQ !== 0) {
+      const dir = capQ > 0 ? 1 : -1;
+      const fLen = Math.min(90, Math.max(25, F_mN * 4));
+      drawArrow(ctx, qx, qy - 26, qx + dir * fLen, qy - 26, '#0d9488', `F = ${F_mN.toFixed(1)} მნ`, 0, -8);
+    }
+
+    // Test charge sphere
+    ctx.fillStyle = capQ > 0 ? '#ef4444' : (capQ < 0 ? '#3b82f6' : '#94a3b8');
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(qx, qy, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(capQ > 0 ? '+' : (capQ < 0 ? '−' : '0'), qx, qy + 4);
+
+    // Bottom ruler
+    const rY = plateY + plateH + 22;
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(leftPlateX, rY); ctx.lineTo(rightPlateX, rY); ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`d = ${capD_cm} სმ | E = ${Math.round(E)} ვ/მ`, W / 2, rY + 18);
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, label, lx, ly) {
+    const head = 7;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, (x1 + x2) / 2 + (lx || 0), y2 + (ly || 0));
+    }
+  }
+
+  function resizeAll() {
+    ['coulombCanvas', 'capCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement) c.width = Math.max(320, c.parentElement.clientWidth - 32);
+    });
+    updateCoulomb();
+    updateCapacitor();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  resizeAll();
+</script>
+</body>
+</html>
