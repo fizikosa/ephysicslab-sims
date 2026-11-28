@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 10. გეომეტრიული და ტალღური ოპტიკა</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; color: var(--text); background: #f8fafc;
+  }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 10. გეომეტრიული და ტალღური ოპტიკა</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('refract')">გარდატეხა და სრული შიგა არეკვლა</button>
+      <button class="tab-btn" onclick="switchMode('lens')">თხელი ლინზა და გამოსახულების აგება</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: გარდატეხა და სნელიუსის კანონი -->
+  <div id="mode-refract" class="grid">
+    <div class="card">
+      <h2>გარემოებისა და სხივის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>ზედა გარემო (n₁)</span></div>
+        <select id="sel-n1" onchange="updateRefract()">
+          <option value="1.00">ვაკუუმი / ჰაერი (n₁ = 1.00)</option>
+          <option value="1.33">წყალი (n₁ = 1.33)</option>
+          <option value="1.50">მინა (n₁ = 1.50)</option>
+          <option value="2.42">ალმასი (n₁ = 2.42)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ქვედა გარემო (n₂)</span></div>
+        <select id="sel-n2" onchange="updateRefract()">
+          <option value="1.00">ვაკუუმი / ჰაერი (n₂ = 1.00)</option>
+          <option value="1.33">წყალი (n₂ = 1.33)</option>
+          <option value="1.50" selected>მინა (n₂ = 1.50)</option>
+          <option value="2.42">ალმასი (n₂ = 2.42)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>დაცემის კუთხე (α)</span><span class="val-tag" id="lbl-alpha">45°</span></div>
+        <input type="range" id="in-alpha" min="0" max="85" step="1" value="45" oninput="updateRefract()">
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო ექსპერიმენტები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setRefractPreset('1.00', '1.50', 45)">ჰაერი → მინა (45°)</button>
+        <button class="preset-btn" onclick="setRefractPreset('1.50', '1.00', 42)">მინა → ჰაერი (სრული არეკვლა)</button>
+        <button class="preset-btn" onclick="setRefractPreset('2.42', '1.00', 30)">ალმასი → ჰაერი (α₀ = 24.4°)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>სნელიუსის კანონი და სრული შიგა არეკვლა:</strong><br>
+        • <strong>n₁ · sin(α) = n₂ · sin(β)</strong>.<br>
+        • როცა სინათლე ოპტიკურად უფრო მკვრივი გარემოდან ნაკლებად მკვრივში გადადის (<strong>n₁ &gt; n₂</strong>), დაცემის ზღვრულ კუთხეზე (<strong>sin α₀ = n₂/n₁</strong>) და მეტ კუთხეებზე სხივი სრულად აირეკლება.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">გარდატეხის კუთხე (β)</div><div class="stat-val" id="tel-beta" style="color:#0d9488;">28.1°</div></div>
+        <div class="stat"><div class="stat-label">ზღვრული კუთხე (α₀)</div><div class="stat-val" id="tel-crit" style="color:#dc2626;">არ არსებობს</div></div>
+        <div class="stat"><div class="stat-label">სიჩქარე II გარემოში (v₂)</div><div class="stat-val" id="tel-v2">2.00·10⁸ მ/წმ</div></div>
+        <div class="stat"><div class="stat-label">მოვლენა</div><div class="stat-val" id="tel-rstate" style="font-size:0.86rem;">გარდატეხა და არეკვლა</div></div>
+      </div>
+
+      <canvas id="refractCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#dc2626;"></i> დაცემული სხივი (α)</span>
+        <span><i class="dot" style="background:#f97316;"></i> არეკლილი სხივი (α' = α)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> გარდატეხილი სხივი (β)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: თხელი ლინზა -->
+  <div id="mode-lens" class="grid hidden">
+    <div class="card">
+      <h2>ლინზისა და საგნის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>ლინზის ტიპი</span></div>
+        <select id="sel-ltype" onchange="updateLens()">
+          <option value="conv">შემკრები ლინზა (F &gt; 0, D &gt; 0)</option>
+          <option value="div">გამბნევი ლინზა (F &lt; 0, D &lt; 0)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ფოკუსური მანძილი (|F|)</span><span class="val-tag" id="lbl-F">10.0 სმ</span></div>
+        <input type="range" id="in-F" min="6" max="16" step="1" value="10" oninput="updateLens()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>საგნის მანძილი ლინზიდან (d)</span><span class="val-tag" id="lbl-d">25.0 სმ</span></div>
+        <input type="range" id="in-d" min="4" max="36" step="1" value="25" oninput="updateLens()">
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">საგნის მდებარეობა:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setLensPreset('conv', 10, 26)">d &gt; 2F (შემცირებული)</button>
+        <button class="preset-btn" onclick="setLensPreset('conv', 10, 20)">d = 2F (ტოლი ზომის)</button>
+        <button class="preset-btn" onclick="setLensPreset('conv', 10, 15)">F &lt; d &lt; 2F (გადიდებული)</button>
+        <button class="preset-btn" onclick="setLensPreset('conv', 10, 6)">d &lt; F (გამადიდებელი ლუპა)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>თხელი ლინზის ფორმულა:</strong><br>
+        <strong>1 / F = 1 / d + 1 / f</strong>; ოპტიკური ძალა: <strong>D = 1 / F</strong> (დპტრ).<br>
+        • ხაზოვანი გადიდება: <strong>Γ = |f| / d = H / h</strong>.<br>
+        • უარყოფითი f ნიშნავს, რომ გამოსახულება <strong>წარმოსახვითია</strong> (საგნის მხარეს).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">გამოსახულებამდე (f)</div><div class="stat-val" id="tel-lf" style="color:#0d9488;">+16.7 სმ</div></div>
+        <div class="stat"><div class="stat-label">ოპტიკური ძალა (D)</div><div class="stat-val" id="tel-lD" style="color:#1e3a8a;">+10.0 დპტრ</div></div>
+        <div class="stat"><div class="stat-label">გადიდება (Γ = |f|/d)</div><div class="stat-val" id="tel-lgam">0.67 ×</div></div>
+        <div class="stat"><div class="stat-label">დახასიათება</div><div class="stat-val" id="tel-ldesc" style="font-size:0.82rem;">ნამდვილი, გადაბრუნ.</div></div>
+      </div>
+
+      <canvas id="lensCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#dc2626;"></i> საგანი (AB)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> გამოსახულება (A'B')</span>
+        <span><i class="dot" style="background:#f97316;"></i> ძირითადი სხივები</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  let mode = 'refract';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'refract') || (i === 1 && m === 'lens'));
+    });
+    document.getElementById('mode-refract').classList.toggle('hidden', m !== 'refract');
+    document.getElementById('mode-lens').classList.toggle('hidden', m !== 'lens');
+    resizeAll();
+  }
+
+  // --- MODE 1: REFRACTION & TIR ---
+  let n1 = 1.00, n2 = 1.50, alphaDeg = 45;
+
+  function setRefractPreset(vn1, vn2, va) {
+    document.getElementById('sel-n1').value = vn1;
+    document.getElementById('sel-n2').value = vn2;
+    document.getElementById('in-alpha').value = va;
+    updateRefract();
+  }
+
+  function updateRefract() {
+    n1 = parseFloat(document.getElementById('sel-n1').value);
+    n2 = parseFloat(document.getElementById('sel-n2').value);
+    alphaDeg = parseFloat(document.getElementById('in-alpha').value);
+
+    document.getElementById('lbl-alpha').textContent = alphaDeg + '°';
+
+    const alphaRad = (alphaDeg * Math.PI) / 180;
+    const sinBeta = (n1 * Math.sin(alphaRad)) / n2;
+
+    const v2 = 3.0 / n2; // in 10^8 m/s
+    document.getElementById('tel-v2').textContent = v2.toFixed(2) + '·10⁸ მ/წმ';
+
+    if (n1 > n2) {
+      const critRad = Math.asin(n2 / n1);
+      const critDeg = (critRad * 180) / Math.PI;
+      document.getElementById('tel-crit').textContent = critDeg.toFixed(1) + '°';
+    } else {
+      document.getElementById('tel-crit').textContent = 'არ არსებობს (n₁ ≤ n₂)';
+    }
+
+    if (sinBeta >= 1.0) {
+      document.getElementById('tel-beta').textContent = '— (სრული არეკვლა)';
+      document.getElementById('tel-rstate').textContent = 'სრული შიგა არეკვლა';
+      document.getElementById('tel-rstate').style.color = '#dc2626';
+    } else {
+      const betaDeg = (Math.asin(sinBeta) * 180) / Math.PI;
+      document.getElementById('tel-beta').textContent = betaDeg.toFixed(1) + '°';
+      document.getElementById('tel-rstate').textContent = 'გარდატეხა და არეკვლა';
+      document.getElementById('tel-rstate').style.color = '#0d9488';
+    }
+
+    drawRefract(sinBeta);
+  }
+
+  function drawRefract(sinBeta) {
+    const c = document.getElementById('refractCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2;
+
+    // Top medium tint
+    ctx.fillStyle = n1 > 1.05 ? `rgba(14, 165, 233, ${Math.min(0.28, (n1 - 1) * 0.18)})` : '#ffffff';
+    ctx.fillRect(0, 0, W, cy);
+
+    // Bottom medium tint
+    ctx.fillStyle = n2 > 1.05 ? `rgba(14, 165, 233, ${Math.min(0.28, (n2 - 1) * 0.18)})` : '#ffffff';
+    ctx.fillRect(0, cy, W, cy);
+
+    // Interface line
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+
+    // Normal (dashed vertical line)
+    ctx.strokeStyle = '#64748b';
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, 15); ctx.lineTo(cx, H - 15); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Medium labels
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`I გარემო: n₁ = ${n1.toFixed(2)}`, 16, 26);
+    ctx.fillText(`II გარემო: n₂ = ${n2.toFixed(2)}`, 16, cy + 24);
+
+    const rayLen = Math.min(cx - 20, cy - 20);
+    const alphaRad = (alphaDeg * Math.PI) / 180;
+
+    // Incident ray (top-left to center)
+    const ix = cx - rayLen * Math.sin(alphaRad);
+    const iy = cy - rayLen * Math.cos(alphaRad);
+    drawRay(ctx, ix, iy, cx, cy, '#dc2626', 3);
+
+    // Reflected ray (center to top-right)
+    const rx = cx + rayLen * Math.sin(alphaRad);
+    const ry = cy - rayLen * Math.cos(alphaRad);
+    const isTIR = sinBeta >= 1.0;
+    drawRay(ctx, cx, cy, rx, ry, isTIR ? '#dc2626' : 'rgba(249, 115, 22, 0.75)', isTIR ? 3 : 2);
+
+    // Angle arcs
+    if (alphaDeg > 4) {
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, -Math.PI / 2 - alphaRad, -Math.PI / 2);
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(`α=${alphaDeg}°`, cx - 48, cy - 40);
+    }
+
+    // Refracted ray (if not total internal reflection)
+    if (!isTIR) {
+      const betaRad = Math.asin(sinBeta);
+      const betaDeg = (betaRad * 180) / Math.PI;
+      const tx = cx + rayLen * Math.sin(betaRad);
+      const ty = cy + rayLen * Math.cos(betaRad);
+      drawRay(ctx, cx, cy, tx, ty, '#0d9488', 3);
+
+      if (betaDeg > 4) {
+        ctx.strokeStyle = '#0d9488';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, Math.PI / 2 - betaRad, Math.PI / 2);
+        ctx.stroke();
+        ctx.fillStyle = '#0d9488';
+        ctx.fillText(`β=${betaDeg.toFixed(1)}°`, cx + 14, cy + 50);
+      }
+    } else {
+      ctx.fillStyle = '#dc2626';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('სრული შიგა არეკვლა (α ≥ α₀)', cx, cy + 45);
+    }
+  }
+
+  function drawRay(ctx, x1, y1, x2, y2, color, width) {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+    // Arrowhead in middle of ray
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const head = 8;
+    ctx.beginPath();
+    ctx.moveTo(mx + head * Math.cos(ang), my + head * Math.sin(ang));
+    ctx.lineTo(mx - head * Math.cos(ang - Math.PI / 6), my - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(mx - head * Math.cos(ang + Math.PI / 6), my - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+  }
+
+  // --- MODE 2: THIN LENS ---
+  let lType = 'conv', absF = 10, objD = 25;
+
+  function setLensPreset(type, fVal, dVal) {
+    document.getElementById('sel-ltype').value = type;
+    document.getElementById('in-F').value = fVal;
+    document.getElementById('in-d').value = dVal;
+    updateLens();
+  }
+
+  function updateLens() {
+    lType = document.getElementById('sel-ltype').value;
+    absF = parseFloat(document.getElementById('in-F').value);
+    objD = parseFloat(document.getElementById('in-d').value);
+
+    const F = lType === 'conv' ? absF : -absF;
+    const D = 100 / F; // Diopters (since F is in cm)
+
+    document.getElementById('lbl-F').textContent = absF.toFixed(1) + ' სმ';
+    document.getElementById('lbl-d').textContent = objD.toFixed(1) + ' სმ';
+    document.getElementById('tel-lD').textContent = (D > 0 ? '+' : '') + D.toFixed(1) + ' დპტრ';
+
+    if (Math.abs(objD - F) < 0.01) {
+      document.getElementById('tel-lf').textContent = '∞ (უსასრულობა)';
+      document.getElementById('tel-lgam').textContent = '∞';
+      document.getElementById('tel-ldesc').textContent = 'გამოსახულება არ იგება';
+      drawLens(F, Infinity);
+      return;
+    }
+
+    // Thin lens equation: 1/f = 1/F - 1/d => f = (F * d) / (d - F)
+    const f = (F * objD) / (objD - F);
+    const gamma = Math.abs(f) / objD;
+
+    document.getElementById('tel-lf').textContent = (f > 0 ? '+' : '') + f.toFixed(1) + ' სმ';
+    document.getElementById('tel-lgam').textContent = gamma.toFixed(2) + ' ×';
+
+    const realStr = f > 0 ? 'ნამდვილი' : 'წარმოსახვითი';
+    const orientStr = f > 0 ? 'გადაბრუნებული' : 'პირდაპირი';
+    document.getElementById('tel-ldesc').textContent = `${realStr}, ${orientStr}`;
+
+    drawLens(F, f);
+  }
+
+  function drawLens(F, f) {
+    const c = document.getElementById('lensCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2;
+    const scale = W / 84; // 1 cm = scale px (covers -42cm to +42cm)
+
+    // Principal optical axis
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(12, cy); ctx.lineTo(W - 12, cy); ctx.stroke();
+
+    // Focal points F and 2F on both sides
+    [-2, -1, 1, 2].forEach(mult => {
+      const fx = cx + mult * absF * scale;
+      if (fx > 16 && fx < W - 16) {
+        ctx.fillStyle = '#1e3a8a';
+        ctx.beginPath(); ctx.arc(fx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.abs(mult) === 2 ? '2F' : 'F', fx, cy + 16);
+      }
+    });
+
+    // Draw Thin Lens symbol at cx
+    const lensH = H * 0.72;
+    const topL = cy - lensH / 2, botL = cy + lensH / 2;
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, topL); ctx.lineTo(cx, botL); ctx.stroke();
+
+    if (lType === 'conv') {
+      // Outward arrows
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, topL + 10); ctx.lineTo(cx, topL); ctx.lineTo(cx + 8, topL + 10);
+      ctx.moveTo(cx - 8, botL - 10); ctx.lineTo(cx, botL); ctx.lineTo(cx + 8, botL - 10);
+      ctx.stroke();
+    } else {
+      // Inward arrows
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, topL); ctx.lineTo(cx, topL + 10); ctx.lineTo(cx + 8, topL);
+      ctx.moveTo(cx - 8, botL); ctx.lineTo(cx, botL - 10); ctx.lineTo(cx + 8, botL);
+      ctx.stroke();
+    }
+
+    // Object arrow on left (x = cx - objD * scale)
+    const ox = cx - objD * scale;
+    const objH = 48; // px above axis
+    const oyTop = cy - objH;
+    drawVerticalArrow(ctx, ox, cy, oyTop, '#dc2626', 'AB');
+
+    if (!isFinite(f)) return;
+
+    // Image position and height
+    const ix = cx + f * scale;
+    const imgH = objH * (-f / objD); // negative means inverted (below axis)
+    const iyTop = cy - imgH;
+
+    // Principal Rays from tip of object (ox, oyTop)
+    ctx.lineWidth = 1.8;
+
+    // Ray 1: Parallel to axis -> hits lens at (cx, oyTop) -> goes through focal point
+    ctx.strokeStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(ox, oyTop);
+    ctx.lineTo(cx, oyTop);
+    const focalRightX = cx + F * scale; // +absF for conv, -absF for div
+    const slope1 = (cy - oyTop) / (focalRightX - cx);
+    ctx.lineTo(W - 10, oyTop + slope1 * (W - 10 - cx));
+    ctx.stroke();
+
+    // Ray 2: Through optical center (cx, cy) undeviated
+    ctx.strokeStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.moveTo(ox, oyTop);
+    const slope2 = (cy - oyTop) / (cx - ox);
+    ctx.lineTo(W - 10, oyTop + slope2 * (W - 10 - ox));
+    ctx.stroke();
+
+    // Virtual ray extensions (dashed) when f < 0
+    if (f < 0) {
+      ctx.strokeStyle = '#94a3b8';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx, oyTop);
+      ctx.lineTo(ix, iyTop);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(ix, iyTop);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Draw Image arrow if within reasonable bounds
+    if (ix > 10 && ix < W - 10 && Math.abs(imgH) < H * 0.46) {
+      drawVerticalArrow(ctx, ix, cy, iyTop, '#0d9488', "A'B'", f < 0);
+    }
+  }
+
+  function drawVerticalArrow(ctx, x, yBase, yTip, color, label, dashed) {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 3;
+    if (dashed) ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x, yBase); ctx.lineTo(x, yTip); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const dir = yTip < yBase ? -1 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, yTip);
+    ctx.lineTo(x - 5, yTip - dir * 8);
+    ctx.lineTo(x + 5, yTip - dir * 8);
+    ctx.closePath(); ctx.fill();
+
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, x, yTip + dir * 13);
+  }
+
+  function resizeAll() {
+    ['refractCanvas', 'lensCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement) c.width = Math.max(320, c.parentElement.clientWidth - 32);
+    });
+    updateRefract();
+    updateLens();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  resizeAll();
+</script>
+</body>
+</html>
