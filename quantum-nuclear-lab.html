@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 11. ატომური და ბირთვული ფიზიკა</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; color: var(--text); background: #f8fafc;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 11. ატომური და ბირთვული ფიზიკა</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('photo')">ფოტოეფექტი და აინშტაინის განტოლება</button>
+      <button class="tab-btn" onclick="switchMode('decay')">რადიოაქტიური დაშლის კანონი</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: ფოტოეფექტი -->
+  <div id="mode-photo" class="grid">
+    <div class="card">
+      <h2>გამოსხივებისა და კათოდის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>კათოდის მასალა (Aგამ)</span></div>
+        <select id="sel-metal" onchange="updatePhoto()">
+          <option value="2.14">ცეზიუმი Cs (Aგამ = 2.14 ევ)</option>
+          <option value="2.30">კალიუმი K (Aგამ = 2.30 ევ)</option>
+          <option value="4.30">თუთია Zn (Aგამ = 4.30 ევ)</option>
+          <option value="4.70">სპილენძი Cu (Aგამ = 4.70 ევ)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ტალღის სიგრძე (λ)</span><span class="val-tag" id="lbl-lam">450 ნმ</span></div>
+        <input type="range" id="in-lam" min="200" max="750" step="10" value="450" oninput="updatePhoto()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>სინათლის ინტენსივობა (I)</span><span class="val-tag" id="lbl-int">60 %</span></div>
+        <input type="range" id="in-int" min="20" max="100" step="10" value="60" oninput="updatePhoto()">
+      </div>
+
+      <div class="hint-box">
+        <strong>აინშტაინის განტოლება ფოტოეფექტისთვის:</strong><br>
+        <strong>h·ν = Aგამ + Eკ,მაქს</strong>, სადაც ფოტონის ენერგია <strong>E = h·c / λ ≈ 1240 / λ(ნმ) [ევ]</strong>.<br>
+        • ფოტოეფექტი იწყება მხოლოდ მაშინ, როცა <strong>E ≥ Aგამ</strong> (ანუ <strong>λ ≤ λ₀</strong>).<br>
+        • ინტენსივობის გაზრდით იზრდება ამოფრქვეულ ელექტრონთა რიცხვი, მაგრამ არ იცვლება მათი მაქსიმალური კინეტიკური ენერგია.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">ფოტონის ენერგია (E)</div><div class="stat-val" id="tel-pe" style="color:#7c3aed;">2.76 ევ</div></div>
+        <div class="stat"><div class="stat-label">წითელი ზღვარი (λ₀)</div><div class="stat-val" id="tel-pl0" style="color:#dc2626;">579 ნმ</div></div>
+        <div class="stat"><div class="stat-label">მაქს. კინეტ. ენერგია (Eკ)</div><div class="stat-val" id="tel-pek" style="color:#0d9488;">0.62 ევ</div></div>
+        <div class="stat"><div class="stat-label">ჩამკეტი ძაბვა (Uჩამკ)</div><div class="stat-val" id="tel-pu">0.62 ვ</div></div>
+      </div>
+
+      <canvas id="photoCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#7c3aed;"></i> დაცემული ფოტონები (hν)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> ამოფრქვეული ფოტოელექტრონები (e⁻)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: რადიოაქტიური დაშლა -->
+  <div id="mode-decay" class="grid hidden">
+    <div class="card">
+      <h2>იზოტოპის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>ნახევარდაშლის პერიოდი (T₁/₂)</span><span class="val-tag" id="lbl-hl">2.0 წმ</span></div>
+        <input type="range" id="in-hl" min="1.0" max="5.0" step="0.5" value="2.0" oninput="resetDecay()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ბირთვთა საწყისი რიცხვი (N₀)</span><span class="val-tag" id="lbl-n0">200 ბირთვი</span></div>
+        <input type="range" id="in-n0" min="100" max="400" step="50" value="200" oninput="resetDecay()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-d" onclick="toggleDecay()">▶ გაშვება</button>
+        <button class="action btn-reset" onclick="resetDecay()">↺ თავიდან (t = 0)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>რადიოაქტიური დაშლის კანონი:</strong><br>
+        <strong>N(t) = N₀ · 2^(−t / T₁/₂)</strong>.<br>
+        • ყოველი <strong>T₁/₂</strong> დროის გასვლის შემდეგ დაუშლელი ბირთვების რაოდენობა ზუსტად <strong>2-ჯერ მცირდება</strong> (50%, 25%, 12.5%, 6.25%...).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">გასული დრო (t)</div><div class="stat-val" id="tel-dt">0.0 წმ</div></div>
+        <div class="stat"><div class="stat-label">დაუშლელი ბირთვები (N)</div><div class="stat-val" id="tel-dn" style="color:#1e3a8a;">200 (100%)</div></div>
+        <div class="stat"><div class="stat-label">დაშლილი ბირთვები (ΔN)</div><div class="stat-val" id="tel-ddn" style="color:#dc2626;">0 (0%)</div></div>
+        <div class="stat"><div class="stat-label">გასული პერიოდები (t/T₁/₂)</div><div class="stat-val" id="tel-dper" style="color:#0d9488;">0.00 T₁/₂</div></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.45fr 1fr; gap:12px;">
+        <canvas id="decayGraphCanvas" height="330"></canvas>
+        <canvas id="nucleiCanvas" height="330"></canvas>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#1e3a8a;"></i> დაუშლელი (აქტიური) ბირთვები</span>
+        <span><i class="dot" style="background:#cbd5e1;"></i> დაშლილი (სტაბილური) ბირთვები</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  let mode = 'photo';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'photo') || (i === 1 && m === 'decay'));
+    });
+    document.getElementById('mode-photo').classList.toggle('hidden', m !== 'photo');
+    document.getElementById('mode-decay').classList.toggle('hidden', m !== 'decay');
+    resizeAll();
+  }
+
+  // --- MODE 1: PHOTOELECTRIC EFFECT ---
+  let workFunc = 2.14, lamNm = 450, intensity = 60;
+  let photons = [];
+  let electrons = [];
+  let spawnTimer = 0;
+
+  function wavelengthToColor(nm) {
+    if (nm < 380) return '#7c3aed'; // UV
+    if (nm < 450) return '#4f46e5'; // Violet
+    if (nm < 495) return '#2563eb'; // Blue
+    if (nm < 570) return '#16a34a'; // Green
+    if (nm < 590) return '#eab308'; // Yellow
+    if (nm < 620) return '#f97316'; // Orange
+    return '#dc2626';               // Red
+  }
+
+  function updatePhoto() {
+    workFunc = parseFloat(document.getElementById('sel-metal').value);
+    lamNm = parseFloat(document.getElementById('in-lam').value);
+    intensity = parseFloat(document.getElementById('in-int').value);
+
+    const bandStr = lamNm < 380 ? ' (ულტრაიისფერი)' : ' (ხილული)';
+    document.getElementById('lbl-lam').textContent = lamNm + ' ნმ' + bandStr;
+    document.getElementById('lbl-int').textContent = intensity + ' %';
+
+    const E_eV = 1239.8 / lamNm;
+    const lam0 = 1239.8 / workFunc;
+    const Ek_eV = Math.max(0, E_eV - workFunc);
+
+    document.getElementById('tel-pe').textContent = E_eV.toFixed(2) + ' ევ';
+    document.getElementById('tel-pl0').textContent = Math.round(lam0) + ' ნმ';
+    document.getElementById('tel-pek').textContent = Ek_eV > 0 ? Ek_eV.toFixed(2) + ' ევ' : '0 ევ (არ ხდება)';
+    document.getElementById('tel-pu').textContent = Ek_eV.toFixed(2) + ' ვ';
+  }
+
+  function stepPhoto(dt) {
+    const c = document.getElementById('photoCanvas');
+    const W = c.width, H = c.height;
+    const cathodeX = 110;
+    const anodeX = W - 80;
+    const E_eV = 1239.8 / lamNm;
+    const Ek_eV = Math.max(0, E_eV - workFunc);
+
+    spawnTimer += dt * (intensity / 15);
+    while (spawnTimer >= 1) {
+      spawnTimer -= 1;
+      const py = 55 + Math.random() * (H - 110);
+      photons.push({ x: W * 0.62, y: py - 95, targetY: py });
+    }
+
+    // Move photons toward cathode
+    for (let i = photons.length - 1; i >= 0; i--) {
+      const p = photons[i];
+      p.x -= 260 * dt;
+      p.y += 95 * dt;
+      if (p.x <= cathodeX + 12) {
+        if (Ek_eV > 0) {
+          const speed = 90 + Math.sqrt(Ek_eV) * 140;
+          electrons.push({
+            x: cathodeX + 14,
+            y: p.y,
+            vx: speed * (0.85 + Math.random() * 0.25),
+            vy: (Math.random() - 0.5) * 35
+          });
+        }
+        photons.splice(i, 1);
+      }
+    }
+
+    // Move emitted electrons toward anode
+    for (let i = electrons.length - 1; i >= 0; i--) {
+      const e = electrons[i];
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      if (e.x >= anodeX || e.y < 30 || e.y > H - 30) {
+        electrons.splice(i, 1);
+      }
+    }
+  }
+
+  function drawPhoto() {
+    const c = document.getElementById('photoCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cathodeX = 110, anodeX = W - 80;
+    const plateTop = 36, plateH = H - 72;
+
+    // Vacuum tube outline
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cathodeX - 24, plateTop - 10, anodeX - cathodeX + 48, plateH + 20);
+
+    // Cathode Plate
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.fillRect(cathodeX - 10, plateTop, 16, plateH);
+    ctx.strokeRect(cathodeX - 10, plateTop, 16, plateH);
+
+    // Anode Plate
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(anodeX, plateTop, 12, plateH);
+    ctx.strokeRect(anodeX, plateTop, 12, plateH);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('კათოდი', cathodeX - 2, plateTop - 16);
+    ctx.fillText('ანოდი', anodeX + 6, plateTop - 16);
+
+    // Draw Photons (wavy packets)
+    const pCol = wavelengthToColor(lamNm);
+    ctx.strokeStyle = pCol;
+    ctx.fillStyle = pCol;
+    ctx.lineWidth = 2.2;
+    photons.forEach(p => {
+      ctx.beginPath();
+      for (let dx = 0; dx <= 26; dx += 2) {
+        const wx = p.x + dx;
+        const wy = p.y - dx * 0.36 + Math.sin(dx * 0.6) * 4;
+        if (dx === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+      }
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Draw Photoelectrons
+    electrons.forEach(e => {
+      ctx.fillStyle = '#0d9488';
+      ctx.beginPath(); ctx.arc(e.x, e.y, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillText('−', e.x, e.y + 3);
+    });
+
+    const E_eV = 1239.8 / lamNm;
+    if (E_eV < workFunc) {
+      ctx.fillStyle = '#dc2626';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`E (${E_eV.toFixed(2)} ევ) < Aგამ (${workFunc.toFixed(2)} ევ) — ფოტოეფექტი არ მიმდინარეობს`, W / 2 + 20, H / 2);
+    }
+  }
+
+  // --- MODE 2: RADIOACTIVE DECAY ---
+  let dRun = false;
+  let halfLife = 2.0, n0 = 200, elapsed = 0;
+  let nucleiThresholds = [];
+  let decayHistory = [{ t: 0, n: 200 }];
+
+  function resetDecay() {
+    dRun = false;
+    document.getElementById('btn-play-d').textContent = '▶ გაშვება';
+    halfLife = parseFloat(document.getElementById('in-hl').value);
+    n0 = parseInt(document.getElementById('in-n0').value);
+    elapsed = 0;
+
+    document.getElementById('lbl-hl').textContent = halfLife.toFixed(1) + ' წმ';
+    document.getElementById('lbl-n0').textContent = n0 + ' ბირთვი';
+
+    // Pre-assign random survival fraction in [0, 1] to each nucleus
+    nucleiThresholds = [];
+    for (let i = 0; i < n0; i++) {
+      nucleiThresholds.push(Math.random());
+    }
+    decayHistory = [{ t: 0, n: n0 }];
+    updateDecayUI();
+  }
+
+  function toggleDecay() {
+    dRun = !dRun;
+    document.getElementById('btn-play-d').textContent = dRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function updateDecayUI() {
+    const surviveFrac = Math.pow(0.5, elapsed / halfLife);
+    const activeCount = nucleiThresholds.filter(th => th <= surviveFrac).length;
+    const decayedCount = n0 - activeCount;
+    const pct = Math.round((activeCount / n0) * 100);
+
+    document.getElementById('tel-dt').textContent = elapsed.toFixed(1) + ' წმ';
+    document.getElementById('tel-dn').textContent = `${activeCount} (${pct}%)`;
+    document.getElementById('tel-ddn').textContent = `${decayedCount} (${100 - pct}%)`;
+    document.getElementById('tel-dper').textContent = (elapsed / halfLife).toFixed(2) + ' T₁/₂';
+
+    drawDecayGraph(activeCount);
+    drawNucleiGrid(surviveFrac);
+  }
+
+  function drawDecayGraph(activeCount) {
+    const c = document.getElementById('decayGraphCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 46, padR = 16, padT = 24, padB = 34;
+    const gW = W - padL - padR, gH = H - padT - padB;
+    const maxT = halfLife * 4.5;
+
+    const toX = t => padL + (Math.min(maxT, t) / maxT) * gW;
+    const toY = n => padT + gH - (n / n0) * gH;
+
+    // Grid
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(f => {
+      const py = toY(n0 * f);
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + gW, py); ctx.stroke();
+      ctx.fillText(Math.round(n0 * f), padL - 6, py + 3);
+    });
+
+    // Half-life vertical markers
+    ctx.textAlign = 'center';
+    for (let k = 1; k <= 4; k++) {
+      const px = toX(k * halfLife);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + gH); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillText(`${k}T`, px, padT + gH + 14);
+    }
+
+    // Axes
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gH); ctx.lineTo(padL + gW, padT + gH); ctx.stroke();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('N', 24, padT - 6);
+    ctx.fillText('t (წმ)', padL + gW - 16, padT + gH + 26);
+
+    // Theoretical exponential curve
+    ctx.strokeStyle = '#94a3b8';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let t = 0; t <= maxT; t += maxT / 80) {
+      const nTheo = n0 * Math.pow(0.5, t / halfLife);
+      const px = toX(t), py = toY(nTheo);
+      if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Actual simulated curve
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    decayHistory.forEach((pt, idx) => {
+      const px = toX(pt.t), py = toY(pt.n);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // Current point
+    const cx = toX(elapsed), cy = toY(activeCount);
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawNucleiGrid(surviveFrac) {
+    const c = document.getElementById('nucleiCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cols = n0 <= 150 ? 12 : (n0 <= 250 ? 16 : 20);
+    const rows = Math.ceil(n0 / cols);
+    const pad = 16;
+    const cellW = (W - 2 * pad) / cols;
+    const cellH = (H - 2 * pad) / rows;
+    const rad = Math.min(cellW, cellH) * 0.36;
+
+    for (let i = 0; i < n0; i++) {
+      const r = Math.floor(i / cols);
+      const col = i % cols;
+      const cx = pad + col * cellW + cellW / 2;
+      const cy = pad + r * cellH + cellH / 2;
+
+      const alive = nucleiThresholds[i] <= surviveFrac;
+      ctx.fillStyle = alive ? '#1e3a8a' : '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // --- ANIMATION LOOP ---
+  let lastT = performance.now();
+  let sampleAccum = 0;
+  function loop(now) {
+    const dt = Math.min(0.04, (now - lastT) / 1000);
+    lastT = now;
+
+    if (mode === 'photo') {
+      stepPhoto(dt);
+      drawPhoto();
+    }
+
+    if (mode === 'decay' && dRun) {
+      const maxT = halfLife * 4.5;
+      elapsed += dt;
+      sampleAccum += dt;
+      if (sampleAccum >= 0.08) {
+        sampleAccum = 0;
+        const surviveFrac = Math.pow(0.5, elapsed / halfLife);
+        const activeCount = nucleiThresholds.filter(th => th <= surviveFrac).length;
+        decayHistory.push({ t: elapsed, n: activeCount });
+      }
+      if (elapsed >= maxT) {
+        elapsed = maxT;
+        dRun = false;
+        document.getElementById('btn-play-d').textContent = '▶ გაშვება';
+      }
+      updateDecayUI();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    const pCan = document.getElementById('photoCanvas');
+    if (pCan && pCan.parentElement) pCan.width = Math.max(320, pCan.parentElement.clientWidth - 32);
+
+    const dgCan = document.getElementById('decayGraphCanvas');
+    const nuCan = document.getElementById('nucleiCanvas');
+    if (dgCan && dgCan.parentElement) {
+      const totW = dgCan.parentElement.clientWidth - 12;
+      dgCan.width = Math.max(210, totW * 0.58);
+      nuCan.width = Math.max(130, totW * 0.42);
+    }
+    updatePhoto();
+    updateDecayUI();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  updatePhoto();
+  resetDecay();
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
