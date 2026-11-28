@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 4. მექანიკური რხევები და ტალღები</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; color: var(--text); background: #f8fafc;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 4. მექანიკური რხევები და ტალღები</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('pendulum')">ქანქარები და ჰარმონიული რხევა</button>
+      <button class="tab-btn" onclick="switchMode('wave')">მექანიკური ტალღები</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: ქანქარები -->
+  <div id="mode-pendulum" class="grid">
+    <div class="card">
+      <h2>რხევითი სისტემის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>ქანქარის ტიპი</span></div>
+        <select id="sel-ptype" onchange="togglePendulumType()">
+          <option value="math">მათემატიკური ქანქარა (T = 2π√(l/g))</option>
+          <option value="spring">ზამბარიანი ქანქარა (T = 2π√(m/k))</option>
+        </select>
+      </div>
+
+      <!-- მათემატიკური ქანქარის კონტროლები -->
+      <div id="ctrl-math">
+        <div class="control-group">
+          <div class="control-header"><span>ძაფის სიგრძე (l)</span><span class="val-tag" id="lbl-len">1.00 მ</span></div>
+          <input type="range" id="in-len" min="0.25" max="2.50" step="0.25" value="1.00" oninput="resetPendulum()">
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>გარემო (g)</span><span class="val-tag" id="lbl-g">9.8 მ/წმ²</span></div>
+          <select id="sel-g" onchange="resetPendulum()">
+            <option value="9.8">დედამიწა (g = 9.8 მ/წმ²)</option>
+            <option value="1.62">მთვარე (g = 1.62 მ/წმ²)</option>
+            <option value="3.72">მარსი (g = 3.72 მ/წმ²)</option>
+            <option value="24.8">იუპიტერი (g = 24.8 მ/წმ²)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ზამბარიანი ქანქარის კონტროლები -->
+      <div id="ctrl-spring" class="hidden">
+        <div class="control-group">
+          <div class="control-header"><span>ტვირთის მასა (m)</span><span class="val-tag" id="lbl-sm">1.0 კგ</span></div>
+          <input type="range" id="in-sm" min="0.5" max="5.0" step="0.5" value="1.0" oninput="resetPendulum()">
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>ზამბარის სიხისტე (k)</span><span class="val-tag" id="lbl-sk">20 ნ/მ</span></div>
+          <input type="range" id="in-sk" min="5" max="80" step="5" value="20" oninput="resetPendulum()">
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>საწყისი გადახრა / ამპლიტუდა</span><span class="val-tag" id="lbl-amp">20°</span></div>
+        <input type="range" id="in-amp" min="5" max="35" step="5" value="20" oninput="resetPendulum()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-p" onclick="togglePendulum()">❚❚ პაუზა</button>
+        <button class="action btn-reset" onclick="resetPendulum()">↺ თავიდან</button>
+      </div>
+
+      <div class="hint-box" id="pend-hint">
+        <strong>დაკვირვება:</strong> მათემატიკური ქანქარის რხევის პერიოდი <strong>არ არის დამოკიდებული</strong> ბურთულის მასასა და მცირე ამპლიტუდაზე — იგი მხოლოდ ძაფის სიგრძესა და სიმძიმის აჩქარებაზეა დამოკიდებული.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">პერიოდი (T)</div><div class="stat-val" id="tel-T">2.01 წმ</div></div>
+        <div class="stat"><div class="stat-label">სიხშირე (ν = 1/T)</div><div class="stat-val" id="tel-nu">0.50 ჰც</div></div>
+        <div class="stat"><div class="stat-label">ციკლური სიხშირე (ω)</div><div class="stat-val" id="tel-w">3.13 რად/წმ</div></div>
+        <div class="stat"><div class="stat-label">დრო (t)</div><div class="stat-val" id="tel-pt">0.00 წმ</div></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1.25fr; gap:12px;">
+        <canvas id="pendCanvas" height="310"></canvas>
+        <canvas id="oscGraphCanvas" height="310"></canvas>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#1e3a8a;"></i> ქანქარა / ტვირთი</span>
+        <span><i class="dot" style="background:#0d9488;"></i> წანაცვლების გრაფიკი x(t) = A·cos(ωt)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: მექანიკური ტალღები -->
+  <div id="mode-wave" class="grid hidden">
+    <div class="card">
+      <h2>ტალღის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>რხევის სიხშირე (ν)</span><span class="val-tag" id="lbl-wnu">1.0 ჰც</span></div>
+        <input type="range" id="in-wnu" min="0.5" max="3.0" step="0.25" value="1.0" oninput="updateWaveParams()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>გავრცელების სიჩქარე (v)</span><span class="val-tag" id="lbl-wv">4.0 მ/წმ</span></div>
+        <input type="range" id="in-wv" min="2.0" max="8.0" step="0.5" value="4.0" oninput="updateWaveParams()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ამპლიტუდა (A)</span><span class="val-tag" id="lbl-wa">0.8 მ</span></div>
+        <input type="range" id="in-wa" min="0.2" max="1.4" step="0.2" value="0.8" oninput="updateWaveParams()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-w" onclick="toggleWave()">❚❚ პაუზა</button>
+        <button class="action btn-reset" onclick="resetWave()">↺ თავიდან</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setWavePreset(1.0, 4.0, 0.8)">სტანდარტული (λ = 4 მ)</button>
+        <button class="preset-btn" onclick="setWavePreset(2.0, 4.0, 0.8)">ორმაგი სიხშირე (λ = 2 მ)</button>
+        <button class="preset-btn" onclick="setWavePreset(1.0, 6.0, 1.0)">მაღალი სიჩქარე (λ = 6 მ)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>ტალღის ძირითადი ფორმულა:</strong><br>
+        ტალღის სიგრძე (ორი მეზობელი თხემის დაშორება) ტოლია: <strong>λ = v · T = v / ν</strong>.<br>
+        დააკვირდი <strong>ნარინჯისფერ ნაწილაკს</strong>: ტალღა გადაადგილდება მარჯვნივ, ხოლო გარემოს ნაწილაკები ირხევიან მხოლოდ ზემოთ-ქვემოთ (განივი ტალღა).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">ტალღის სიგრძე (λ = v/ν)</div><div class="stat-val" id="tel-lam" style="color:#dc2626;">4.00 მ</div></div>
+        <div class="stat"><div class="stat-label">პერიოდი (T = 1/ν)</div><div class="stat-val" id="tel-wT">1.00 წმ</div></div>
+        <div class="stat"><div class="stat-label">სიჩქარე (v)</div><div class="stat-val" id="tel-wv">4.0 მ/წმ</div></div>
+        <div class="stat"><div class="stat-label">ამპლიტუდა (A)</div><div class="stat-val" id="tel-wa">0.80 მ</div></div>
+      </div>
+
+      <canvas id="waveCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#1e3a8a;"></i> ტალღის პროფილი</span>
+        <span><i class="dot" style="background:#f97316;"></i> გარემოს მერხევი ნაწილაკი</span>
+        <span><i class="dot" style="background:#dc2626;"></i> ტალღის სიგრძე (λ)</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  let mode = 'pendulum';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'pendulum') || (i === 1 && m === 'wave'));
+    });
+    document.getElementById('mode-pendulum').classList.toggle('hidden', m !== 'pendulum');
+    document.getElementById('mode-wave').classList.toggle('hidden', m !== 'wave');
+    resizeAll();
+  }
+
+  // --- MODE 1: PENDULUMS ---
+  let pRun = true;
+  let pt = 0;
+  let pType = 'math';
+  let pLen = 1.0, pG = 9.8, pMass = 1.0, pK = 20, pAmp = 20;
+  let pHistory = [];
+
+  function togglePendulumType() {
+    pType = document.getElementById('sel-ptype').value;
+    document.getElementById('ctrl-math').classList.toggle('hidden', pType !== 'math');
+    document.getElementById('ctrl-spring').classList.toggle('hidden', pType !== 'spring');
+    if (pType === 'math') {
+      document.getElementById('pend-hint').innerHTML = '<strong>დაკვირვება:</strong> მათემატიკური ქანქარის რხევის პერიოდი <strong>არ არის დამოკიდებული</strong> ბურთულის მასასა და მცირე ამპლიტუდაზე — იგი მხოლოდ ძაფის სიგრძესა და სიმძიმის აჩქარებაზეა დამოკიდებული.';
+    } else {
+      document.getElementById('pend-hint').innerHTML = '<strong>დაკვირვება:</strong> ზამბარიანი ქანქარის რხევის პერიოდი <strong>T = 2π√(m/k)</strong> დამოკიდებულია ტვირთის მასასა და ზამბარის სიხისტეზე, მაგრამ <strong>არ არის დამოკიდებული</strong> სიმძიმის აჩქარებაზე (g).';
+    }
+    resetPendulum();
+  }
+
+  function calcPendulum() {
+    pLen = parseFloat(document.getElementById('in-len').value);
+    pG = parseFloat(document.getElementById('sel-g').value);
+    pMass = parseFloat(document.getElementById('in-sm').value);
+    pK = parseFloat(document.getElementById('in-sk').value);
+    pAmp = parseFloat(document.getElementById('in-amp').value);
+
+    document.getElementById('lbl-len').textContent = pLen.toFixed(2) + ' მ';
+    document.getElementById('lbl-g').textContent = pG + ' მ/წმ²';
+    document.getElementById('lbl-sm').textContent = pMass.toFixed(1) + ' კგ';
+    document.getElementById('lbl-sk').textContent = pK + ' ნ/მ';
+    document.getElementById('lbl-amp').textContent = pType === 'math' ? pAmp + '°' : (pAmp * 0.5).toFixed(1) + ' სმ';
+
+    const T = pType === 'math'
+      ? 2 * Math.PI * Math.sqrt(pLen / pG)
+      : 2 * Math.PI * Math.sqrt(pMass / pK);
+    const nu = 1 / T;
+    const w = (2 * Math.PI) / T;
+
+    document.getElementById('tel-T').textContent = T.toFixed(2) + ' წმ';
+    document.getElementById('tel-nu').textContent = nu.toFixed(2) + ' ჰც';
+    document.getElementById('tel-w').textContent = w.toFixed(2) + ' რად/წმ';
+    return { T, nu, w };
+  }
+
+  function resetPendulum() {
+    pt = 0;
+    pHistory = [];
+    calcPendulum();
+    drawPendulum();
+    drawOscGraph();
+  }
+
+  function togglePendulum() {
+    pRun = !pRun;
+    document.getElementById('btn-play-p').textContent = pRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function drawPendulum() {
+    const c = document.getElementById('pendCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const { w } = calcPendulum();
+    const disp = Math.cos(w * pt); // normalized [-1, 1]
+
+    // Ceiling
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(W * 0.2, 24, W * 0.6, 8);
+
+    const pivotX = W / 2;
+    const pivotY = 32;
+
+    if (pType === 'math') {
+      // Equilibrium dashed line
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pivotX, pivotY); ctx.lineTo(pivotX, H - 24); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const maxRad = (pAmp * Math.PI) / 180;
+      const curAngle = maxRad * disp;
+      const pxLen = 70 + pLen * 72;
+
+      const bobX = pivotX + pxLen * Math.sin(curAngle);
+      const bobY = pivotY + pxLen * Math.cos(curAngle);
+
+      // String
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(pivotX, pivotY); ctx.lineTo(bobX, bobY); ctx.stroke();
+
+      // Bob
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath(); ctx.arc(bobX, bobY, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('m', bobX, bobY + 4);
+    } else {
+      // Spring pendulum
+      const eqY = H * 0.54;
+      const ampPx = pAmp * 2.2;
+      const curY = eqY + ampPx * disp;
+
+      // Equilibrium line
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(30, eqY); ctx.lineTo(W - 30, eqY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('x = 0', 46, eqY - 5);
+
+      // Zig-zag spring
+      const coils = 14;
+      const topSpring = pivotY + 10;
+      const botSpring = curY - 22;
+      const stepY = (botSpring - topSpring) / coils;
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.lineTo(pivotX, topSpring);
+      for (let i = 0; i < coils; i++) {
+        const y = topSpring + (i + 0.5) * stepY;
+        const xOff = (i % 2 === 0 ? 14 : -14);
+        ctx.lineTo(pivotX + xOff, y);
+      }
+      ctx.lineTo(pivotX, botSpring);
+      ctx.lineTo(pivotX, curY - 18);
+      ctx.stroke();
+
+      // Mass block
+      const boxS = 34 + pMass * 3;
+      ctx.fillStyle = '#dbeafe';
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(pivotX - boxS / 2, curY - boxS / 2, boxS, boxS);
+      ctx.strokeRect(pivotX - boxS / 2, curY - boxS / 2, boxS, boxS);
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(pMass + 'კგ', pivotX, curY + 4);
+    }
+  }
+
+  function drawOscGraph() {
+    const c = document.getElementById('oscGraphCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 36, padR = 14, padT = 22, padB = 24;
+    const gW = W - padL - padR, gH = H - padT - padB;
+    const zeroY = padT + gH / 2;
+
+    // Grid
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (gH / 4) * i;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gW, y); ctx.stroke();
+    }
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(padL + gW, zeroY); ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('+A', 10, padT + 10);
+    ctx.fillText('0', 16, zeroY + 4);
+    ctx.fillText('-A', 10, padT + gH);
+    ctx.fillText('t (წმ)', padL + gW - 32, zeroY - 6);
+
+    if (pHistory.length > 1) {
+      const winT = 8; // 8 seconds scrolling window
+      const tStart = Math.max(0, pt - winT);
+      const tEnd = Math.max(winT, pt);
+
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      let started = false;
+      pHistory.forEach(p => {
+        if (p.t >= tStart) {
+          const px = padL + ((p.t - tStart) / (tEnd - tStart)) * gW;
+          const py = zeroY - p.val * (gH * 0.42);
+          if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        }
+      });
+      ctx.stroke();
+    }
+  }
+
+  // --- MODE 2: MECHANICAL WAVES ---
+  let wRun = true;
+  let wt = 0;
+  let wNu = 1.0, wV = 4.0, wA = 0.8;
+
+  function setWavePreset(nu, v, a) {
+    document.getElementById('in-wnu').value = nu;
+    document.getElementById('in-wv').value = v;
+    document.getElementById('in-wa').value = a;
+    updateWaveParams();
+  }
+
+  function updateWaveParams() {
+    wNu = parseFloat(document.getElementById('in-wnu').value);
+    wV = parseFloat(document.getElementById('in-wv').value);
+    wA = parseFloat(document.getElementById('in-wa').value);
+
+    const lam = wV / wNu;
+    const T = 1 / wNu;
+
+    document.getElementById('lbl-wnu').textContent = wNu.toFixed(2) + ' ჰც';
+    document.getElementById('lbl-wv').textContent = wV.toFixed(1) + ' მ/წმ';
+    document.getElementById('lbl-wa').textContent = wA.toFixed(1) + ' მ';
+
+    document.getElementById('tel-lam').textContent = lam.toFixed(2) + ' მ';
+    document.getElementById('tel-wT').textContent = T.toFixed(2) + ' წმ';
+    document.getElementById('tel-wv').textContent = wV.toFixed(1) + ' მ/წმ';
+    document.getElementById('tel-wa').textContent = wA.toFixed(2) + ' მ';
+    drawWave();
+  }
+
+  function toggleWave() {
+    wRun = !wRun;
+    document.getElementById('btn-play-w').textContent = wRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function resetWave() {
+    wt = 0;
+    updateWaveParams();
+  }
+
+  function drawWave() {
+    const c = document.getElementById('waveCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 45, padR = 25, padT = 35, padB = 42;
+    const gW = W - padL - padR;
+    const gH = H - padT - padB;
+    const midY = padT + gH / 2;
+
+    const maxMeters = 12; // 0 to 12m horizontal scale
+    const toPxX = m => padL + (m / maxMeters) * gW;
+    const toPxY = y => midY - (y / 1.6) * (gH / 2);
+
+    // Horizontal ruler
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'center';
+    for (let m = 0; m <= maxMeters; m += 1) {
+      const px = toPxX(m);
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + gH); ctx.stroke();
+      ctx.fillText(m + 'მ', px, padT + gH + 18);
+    }
+
+    // Center axis
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(padL + gW, midY); ctx.stroke();
+
+    const lam = wV / wNu;
+    const k = (2 * Math.PI) / lam;
+    const omega = 2 * Math.PI * wNu;
+
+    // Wave curve: y(x, t) = A * sin(omega * t - k * x)
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let px = 0; px <= gW; px += 2) {
+      const xMeters = (px / gW) * maxMeters;
+      const yMeters = wA * Math.sin(omega * wt - k * xMeters);
+      const py = toPxY(yMeters);
+      if (px === 0) ctx.moveTo(padL + px, py); else ctx.lineTo(padL + px, py);
+    }
+    ctx.stroke();
+
+    // Sample beads along wave
+    for (let m = 0; m <= maxMeters; m += 0.5) {
+      const yMeters = wA * Math.sin(omega * wt - k * m);
+      const px = toPxX(m), py = toPxY(yMeters);
+      ctx.fillStyle = (m === 3) ? '#f97316' : '#3b82f6';
+      ctx.beginPath(); ctx.arc(px, py, (m === 3) ? 7 : 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Highlighted particle vertical oscillation guide at x = 3m
+    const px3 = toPxX(3);
+    ctx.strokeStyle = '#f97316';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(px3, toPxY(wA)); ctx.lineTo(px3, toPxY(-wA)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Wavelength (lambda) visual marker between two consecutive crests
+    let firstCrestM = ((omega * wt - Math.PI / 2) / k) % lam;
+    if (firstCrestM < 0) firstCrestM += lam;
+    const secondCrestM = firstCrestM + lam;
+
+    if (secondCrestM <= maxMeters) {
+      const cx1 = toPxX(firstCrestM);
+      const cx2 = toPxX(secondCrestM);
+      const cyTop = toPxY(wA) - 14;
+
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx1, cyTop - 5); ctx.lineTo(cx1, cyTop + 5);
+      ctx.moveTo(cx2, cyTop - 5); ctx.lineTo(cx2, cyTop + 5);
+      ctx.moveTo(cx1, cyTop); ctx.lineTo(cx2, cyTop);
+      ctx.stroke();
+
+      ctx.fillStyle = '#dc2626';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`λ = ${lam.toFixed(2)} მ`, (cx1 + cx2) / 2, cyTop - 6);
+    }
+  }
+
+  // --- ANIMATION LOOP ---
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.04, (now - lastT) / 1000);
+    lastT = now;
+
+    if (mode === 'pendulum') {
+      if (pRun) {
+        pt += dt;
+        const { w } = calcPendulum();
+        pHistory.push({ t: pt, val: Math.cos(w * pt) });
+        if (pHistory.length > 600) pHistory.shift();
+        document.getElementById('tel-pt').textContent = pt.toFixed(2) + ' წმ';
+      }
+      drawPendulum();
+      drawOscGraph();
+    }
+
+    if (mode === 'wave') {
+      if (wRun) {
+        wt += dt;
+      }
+      drawWave();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    const pCan = document.getElementById('pendCanvas');
+    const gCan = document.getElementById('oscGraphCanvas');
+    if (pCan && pCan.parentElement) {
+      const totalW = pCan.parentElement.clientWidth - 12;
+      pCan.width = Math.max(180, totalW * 0.44);
+      gCan.width = Math.max(220, totalW * 0.56);
+    }
+    const wCan = document.getElementById('waveCanvas');
+    if (wCan && wCan.parentElement) {
+      wCan.width = Math.max(320, wCan.parentElement.clientWidth - 32);
+    }
+    drawPendulum();
+    drawOscGraph();
+    drawWave();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  resetPendulum();
+  updateWaveParams();
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
