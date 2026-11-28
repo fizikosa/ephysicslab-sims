@@ -24,7 +24,6 @@
     margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
   }
   header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .badge { background: var(--accent); font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
   .tabs { display: flex; gap: 8px; }
   .tab-btn {
     background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
@@ -77,20 +76,23 @@
     margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
     padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
   }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
   .hidden { display: none; }
 </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <h1>⚛ ePhysicsLab </span> |</h1>
+    <h1>⚛ ePhysicsLab | 1. კინემატიკა</h1>
     <div class="tabs">
       <button class="tab-btn active" onclick="switchMode('linear')">წრფივი მოძრაობა და გრაფიკები</button>
       <button class="tab-btn" onclick="switchMode('circular')">მოძრაობა წრეწირზე</button>
     </div>
   </header>
 
-  <!-- REZHIMI 1: WRFIWI MODZRAOBA -->
+  <!-- რეჟიმი 1: წრფივი მოძრაობა -->
   <div id="mode-linear" class="grid">
     <div class="card">
       <h2>პარამეტრების მართვა</h2>
@@ -131,7 +133,7 @@
         <button class="action btn-reset" onclick="resetLinear()">↺ თავიდან</button>
       </div>
 
-      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">საგამოცდო სცენარები:</div>
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
       <div class="presets">
         <button class="preset-btn" onclick="setPreset(0, 12, 0, false)">თანაბარი მოძრაობა</button>
         <button class="preset-btn" onclick="setPreset(-30, 0, 4, false)">აჩქარებული (v₀=0)</button>
@@ -140,7 +142,7 @@
       </div>
 
       <div class="hint-box" id="lin-hint">
-        <strong>მინიშნება:</strong> დააკვირდი v_x(t) გრაფიკის ქვეშ დაფერილ ფართობს — ის რიცხობრივად გავლილი მანძილის ტოლია. როცა v_x კვეთს დროის ღერძს (v_x=0), სხეული იცვლის მოძრაობის მიმართულებას!
+        <strong>მინიშნება:</strong> დააკვირდი vₓ(t) გრაფიკის ქვეშ დაფერილ ფართობს — ის რიცხობრივად გავლილი მანძილის ტოლია. როცა vₓ კვეთს დროის ღერძს (vₓ = 0), სხეული იცვლის მოძრაობის მიმართულებას!
       </div>
     </div>
 
@@ -167,7 +169,7 @@
     </div>
   </div>
 
-  <!-- REZHIMI 2: WREWIRZE MODZRAOBA -->
+  <!-- რეჟიმი 2: წრეწირზე მოძრაობა -->
   <div id="mode-circular" class="grid hidden">
     <div class="card">
       <h2>წრეწირზე მოძრაობის პარამეტრები</h2>
@@ -190,7 +192,7 @@
       <div class="hint-box">
         <strong>ვექტორების ანალიზი:</strong><br>
         • <span style="color:#0d9488; font-weight:700;">მწვანე ისარი (v)</span> — წირითი სიჩქარე, მიმართულია წრეწირის მხების გასწვრივ.<br>
-        • <span style="color:#f97316; font-weight:700;">ნარინჯისფერი ისარი (a_ც)</span> — ცენტრისკენული აჩქარება, ყოველთვის მიმართულია ცენტრისკენ და მართობულია სიჩქარისა (a_ც = v^2/R} = omega^2/R).
+        • <span style="color:#f97316; font-weight:700;">ნარინჯისფერი ისარი (aც)</span> — ცენტრისკენული აჩქარება, ყოველთვის მიმართულია ცენტრისკენ და მართობულია სიჩქარისა (aც = v²/R = ω²R).
       </div>
     </div>
 
@@ -205,6 +207,8 @@
       <canvas id="circCanvas" height="360"></canvas>
     </div>
   </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
 </div>
 
 <script>
@@ -219,7 +223,6 @@
     resizeAll();
   }
 
-  // --- LINEAR MOTION ---
   let linRunning = false;
   let t = 0, maxT = 12;
   let x0 = 0, v0 = 10, a = -2;
@@ -288,13 +291,11 @@
     const minX = -60, maxX = 60;
     const toPx = val => ((val - minX) / (maxX - minX)) * (W - 60) + 30;
 
-    // Axis line
     const yAxis = H * 0.65;
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(20, yAxis); ctx.lineTo(W - 20, yAxis); ctx.stroke();
 
-    // Ticks
     ctx.fillStyle = '#64748b';
     ctx.font = '11px monospace';
     ctx.textAlign = 'center';
@@ -304,24 +305,20 @@
       ctx.fillText(m + 'მ', px, yAxis + 18);
     }
 
-    // Current positions
     const cur = history[history.length - 1];
     const px1 = toPx(Math.max(minX, Math.min(maxX, cur.x)));
 
-    // Body 1
     ctx.fillStyle = '#1e3a8a';
     ctx.fillRect(px1 - 14, yAxis - 26, 28, 22);
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 11px sans-serif';
     ctx.fillText('A', px1, yAxis - 11);
 
-    // Velocity vector
     if (Math.abs(cur.v) > 0.2) {
       const vLen = Math.max(-55, Math.min(55, cur.v * 2.5));
       drawArrow(ctx, px1, yAxis - 34, px1 + vLen, yAxis - 34, '#0d9488');
     }
 
-    // Body 2
     if (body2Active) {
       const px2 = toPx(Math.max(minX, Math.min(maxX, cur.x2)));
       ctx.fillStyle = '#f97316';
@@ -350,7 +347,6 @@
 
     drawGrid(ctx, padL, padT, gW, gH, toY(0), 'x (მ)', 't (წმ)');
 
-    // Body 1 curve
     ctx.strokeStyle = '#1e3a8a';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -360,7 +356,6 @@
     });
     ctx.stroke();
 
-    // Body 2 line
     if (body2Active) {
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 2;
@@ -391,7 +386,6 @@
     drawGrid(ctx, padL, padT, gW, gH, zeroY, 'v (მ/წმ)', 't (წმ)');
 
     if (history.length > 1) {
-      // Shaded area under v(t)
       ctx.fillStyle = 'rgba(13, 148, 136, 0.18)';
       ctx.beginPath();
       ctx.moveTo(toX(history[0].t), zeroY);
@@ -402,7 +396,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Line
       ctx.strokeStyle = '#0d9488';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -425,7 +418,6 @@
       const x = padL + (gW / 6) * i;
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gH); ctx.stroke();
     }
-    // Axes
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gH); ctx.stroke();
@@ -449,7 +441,6 @@
     ctx.closePath(); ctx.fill();
   }
 
-  // --- CIRCULAR MOTION ---
   let circRunning = true;
   let angle = 0;
   let R = 2.0, T_period = 4.0;
@@ -490,43 +481,35 @@
     const cx = W / 2, cy = H / 2;
     const pxR = 35 + R * 22;
 
-    // Circle path
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.arc(cx, cy, pxR, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
 
-    // Center
     ctx.fillStyle = '#1e3a8a';
     ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
 
-    // Particle position (counterclockwise standard math angle)
     const px = cx + pxR * Math.cos(angle);
     const py = cy - pxR * Math.sin(angle);
 
-    // Radius line
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
 
-    // Centripetal acceleration vector (towards center)
     const acLen = Math.min(pxR * 0.8, 25 + ((2 * Math.PI / T_period) ** 2 * R) * 4);
     const acX = px - acLen * Math.cos(angle);
     const acY = py + acLen * Math.sin(angle);
     drawArrow(ctx, px, py, acX, acY, '#f97316');
 
-    // Tangential velocity vector (tangent counterclockwise)
     const vLen = Math.min(110, 30 + (2 * Math.PI * R / T_period) * 10);
     const vx = px - vLen * Math.sin(angle);
     const vy = py - vLen * Math.cos(angle);
     drawArrow(ctx, px, py, vx, vy, '#0d9488');
 
-    // Particle
     ctx.fillStyle = '#1e3a8a';
     ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.fill();
 
-    // Labels
     ctx.font = 'bold 13px sans-serif';
     ctx.fillStyle = '#0d9488';
     ctx.fillText('v', vx + 8, vy - 6);
@@ -534,7 +517,6 @@
     ctx.fillText('aც', acX + 8, acY + 12);
   }
 
-  // --- MAIN LOOP ---
   let lastTime = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
