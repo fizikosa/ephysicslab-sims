@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 6. თერმოდინამიკის საფუძვლები</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 6. თერმოდინამიკის საფუძვლები</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('engine')">სითბური ძრავა და კარნოს ციკლი</button>
+      <button class="tab-btn" onclick="switchMode('phase')">ფაზური გადასვლები და სითბური ბალანსი</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: სითბური ძრავა -->
+  <div id="mode-engine" class="grid">
+    <div class="card">
+      <h2>სითბური მანქანის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>გამახურებლის ტემპერატურა (T₁)</span><span class="val-tag" id="lbl-t1">600 K</span></div>
+        <input type="range" id="in-t1" min="400" max="1200" step="50" value="600" oninput="updateEngine()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მაცივრის ტემპერატურა (T₂)</span><span class="val-tag" id="lbl-t2">300 K</span></div>
+        <input type="range" id="in-t2" min="150" max="500" step="25" value="300" oninput="updateEngine()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მიღებული სითბო (Q₁)</span><span class="val-tag" id="lbl-q1">1000 ჯ</span></div>
+        <input type="range" id="in-q1" min="400" max="2000" step="100" value="1000" oninput="updateEngine()">
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setEngPreset(600, 300, 1000)">კლასიკური (η = 50%)</button>
+        <button class="preset-btn" onclick="setEngPreset(1000, 250, 1200)">მაღალი მქკ (η = 75%)</button>
+        <button class="preset-btn" onclick="setEngPreset(450, 360, 1000)">დაბალი სხვაობა (η = 20%)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>თერმოდინამიკის I და II კანონები:</strong><br>
+        • ძრავის სასარგებლო მუშაობა: <strong>A = Q₁ − Q₂</strong>.<br>
+        • კარნოს იდეალური სითბური ძრავის მარგი ქმედების კოეფიციენტი: <strong>η = (T₁ − T₂) / T₁ = 1 − T₂ / T₁</strong>.<br>
+        • შეუძლებელია ისეთი სითბური ძრავის შექმნა, რომლის მქკ 100%-ის ტოლი იქნება (T₂ &gt; 0 K).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">მაქს. მქკ (η)</div><div class="stat-val" id="tel-eta" style="color:#0d9488;">50.0 %</div></div>
+        <div class="stat"><div class="stat-label">სასარგებლო მუშაობა (A)</div><div class="stat-val" id="tel-work" style="color:#1e3a8a;">500 ჯ</div></div>
+        <div class="stat"><div class="stat-label">მაცივარზე გადაცემული (Q₂)</div><div class="stat-val" id="tel-q2" style="color:#dc2626;">500 ჯ</div></div>
+        <div class="stat"><div class="stat-label">ტემპ. სხვაობა (ΔT)</div><div class="stat-val" id="tel-dt">300 K</div></div>
+      </div>
+
+      <canvas id="engCanvas" height="350"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#dc2626;"></i> Q₁ — გამახურებლიდან მიღებული სითბო</span>
+        <span><i class="dot" style="background:#0d9488;"></i> A — სასარგებლო მუშაობა</span>
+        <span><i class="dot" style="background:#2563eb;"></i> Q₂ — მაცივარზე გადაცემული სითბო</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: ფაზური გადასვლები -->
+  <div id="mode-phase" class="grid hidden">
+    <div class="card">
+      <h2>ნივთიერების (H₂O) პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>ნივთიერების მასა (m)</span><span class="val-tag" id="lbl-pm">0.5 კგ</span></div>
+        <input type="range" id="in-pm" min="0.2" max="1.0" step="0.1" value="0.5" oninput="resetPhase()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>გადაცემული სითბო (Q)</span><span class="val-tag" id="lbl-pq">0 კჯ</span></div>
+        <input type="range" id="in-pq" min="0" max="1600" step="10" value="0" oninput="manualPhase()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-p" onclick="togglePhase()">▶ გათბობის ჩართვა</button>
+        <button class="action btn-reset" onclick="resetPhase()">↺ თავიდან (-20°C)</button>
+      </div>
+
+      <div class="hint-box" id="phase-hint">
+        <strong>მუდმივები წყლისთვის:</strong><br>
+        • ყინულის კუთრი სითბოტევადობა: <strong>cყ = 2100 ჯ/(კგ·°C)</strong><br>
+        • დნობის კუთრი სითბო (0°C): <strong>λ = 330 კჯ/კგ</strong><br>
+        • წყლის კუთრი სითბოტევადობა: <strong>cწ = 4200 ჯ/(კგ·°C)</strong><br>
+        • ორთქლადქცევის კუთრი სითბო (100°C): <strong>L = 2300 კჯ/კგ</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">ტემპერატურა (t)</div><div class="stat-val" id="tel-pt" style="color:#dc2626;">-20.0 °C</div></div>
+        <div class="stat"><div class="stat-label">გადაცემული სითბო (Q)</div><div class="stat-val" id="tel-pq">0 კჯ</div></div>
+        <div class="stat"><div class="stat-label">აგრეგატული მდგომარეობა</div><div class="stat-val" id="tel-state" style="color:#1e3a8a; font-size:0.88rem;">მყარი (ყინული)</div></div>
+        <div class="stat"><div class="stat-label">შინაგანი ენერგიის ზრდა</div><div class="stat-val" id="tel-du" style="color:#0d9488;">+0 კჯ</div></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.55fr 1fr; gap:12px;">
+        <canvas id="phaseGraphCanvas" height="330"></canvas>
+        <canvas id="beakerCanvas" height="330"></canvas>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#1e3a8a;"></i> ტემპერატურის ცვლილება T(Q)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> ფაზური გადასვლა (T = const)</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  let mode = 'engine';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'engine') || (i === 1 && m === 'phase'));
+    });
+    document.getElementById('mode-engine').classList.toggle('hidden', m !== 'engine');
+    document.getElementById('mode-phase').classList.toggle('hidden', m !== 'phase');
+    resizeAll();
+  }
+
+  // --- MODE 1: HEAT ENGINE ---
+  let T1 = 600, T2 = 300, Q1 = 1000;
+  let flowOffset = 0;
+
+  function setEngPreset(nt1, nt2, nq1) {
+    document.getElementById('in-t1').value = nt1;
+    document.getElementById('in-t2').value = nt2;
+    document.getElementById('in-q1').value = nq1;
+    updateEngine();
+  }
+
+  function updateEngine() {
+    T1 = parseFloat(document.getElementById('in-t1').value);
+    T2 = parseFloat(document.getElementById('in-t2').value);
+    if (T2 >= T1) {
+      T2 = T1 - 50;
+      document.getElementById('in-t2').value = T2;
+    }
+    Q1 = parseFloat(document.getElementById('in-q1').value);
+
+    document.getElementById('lbl-t1').textContent = T1 + ' K';
+    document.getElementById('lbl-t2').textContent = T2 + ' K';
+    document.getElementById('lbl-q1').textContent = Q1 + ' ჯ';
+
+    const eta = (T1 - T2) / T1;
+    const work = Q1 * eta;
+    const Q2 = Q1 - work;
+
+    document.getElementById('tel-eta').textContent = (eta * 100).toFixed(1) + ' %';
+    document.getElementById('tel-work').textContent = Math.round(work) + ' ჯ';
+    document.getElementById('tel-q2').textContent = Math.round(Q2) + ' ჯ';
+    document.getElementById('tel-dt').textContent = (T1 - T2) + ' K';
+  }
+
+  function drawEngine() {
+    const c = document.getElementById('engCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const eta = (T1 - T2) / T1;
+    const work = Q1 * eta;
+    const Q2 = Q1 - work;
+
+    const cx = W * 0.38;
+    const hotY = 26, hotH = 54;
+    const engY = H / 2 - 34, engH = 68;
+    const coldY = H - 80, coldH = 54;
+    const boxW = 210;
+
+    // Hot Reservoir (T1)
+    ctx.fillStyle = '#fee2e2';
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(cx - boxW / 2, hotY, boxW, hotH);
+    ctx.strokeRect(cx - boxW / 2, hotY, boxW, hotH);
+    ctx.fillStyle = '#991b1b';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`გამახურებელი: T₁ = ${T1} K`, cx, hotY + 32);
+
+    // Engine Circle/Box
+    ctx.fillStyle = '#f1f5f9';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, engY + engH / 2, 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('სითბური', cx, engY + engH / 2 - 4);
+    ctx.fillText('ძრავა', cx, engY + engH / 2 + 12);
+
+    // Cold Reservoir (T2)
+    ctx.fillStyle = '#dbeafe';
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(cx - boxW / 2, coldY, boxW, coldH);
+    ctx.strokeRect(cx - boxW / 2, coldY, boxW, coldH);
+    ctx.fillStyle = '#1e40af';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(`მაცივარი: T₂ = ${T2} K`, cx, coldY + 32);
+
+    const wQ1 = Math.max(8, (Q1 / 2000) * 32);
+    const wA = Math.max(6, (work / 2000) * 32);
+    const wQ2 = Math.max(6, (Q2 / 2000) * 32);
+
+    ctx.setLineDash([10, 8]);
+    ctx.lineDashOffset = -flowOffset;
+
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = wQ1;
+    ctx.beginPath();
+    ctx.moveTo(cx, hotY + hotH + 4);
+    ctx.lineTo(cx, engY - 12);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = wQ2;
+    ctx.beginPath();
+    ctx.moveTo(cx, engY + engH + 12);
+    ctx.lineTo(cx, coldY - 4);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#0d9488';
+    ctx.lineWidth = wA;
+    ctx.beginPath();
+    ctx.moveTo(cx + 46, engY + engH / 2);
+    ctx.lineTo(cx + 185, engY + engH / 2);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillStyle = '#dc2626';
+    ctx.fillText(`Q₁ = ${Q1} ჯ`, cx + 24, (hotY + hotH + engY) / 2);
+
+    ctx.fillStyle = '#2563eb';
+    ctx.fillText(`Q₂ = ${Math.round(Q2)} ჯ`, cx + 24, (engY + engH + coldY) / 2 + 4);
+
+    ctx.fillStyle = '#0d9488';
+    ctx.textAlign = 'center';
+    ctx.fillText(`სასარგებლო მუშაობა`, cx + 135, engY + engH / 2 - 22);
+    ctx.fillText(`A = ${Math.round(work)} ჯ (η = ${(eta * 100).toFixed(0)}%)`, cx + 135, engY + engH / 2 + 28);
+  }
+
+  // --- MODE 2: PHASE TRANSITIONS ---
+  let pRun = false;
+  let pm = 0.5; // kg
+  let pQ = 0;   // kJ
+
+  function getPhaseState(m, qKJ) {
+    const cIce = 2.1;
+    const Lf = 330;
+    const cWater = 4.2;
+    const Lv = 2300;
+
+    const q1 = m * cIce * 20;           // -20C -> 0C ice
+    const q2 = q1 + m * Lf;             // 0C ice -> 0C water
+    const q3 = q2 + m * cWater * 100;   // 0C water -> 100C water
+    const q4 = q3 + m * Lv;             // 100C water -> 100C steam
+
+    let temp = -20;
+    let stateText = 'მყარი (ყინული)';
+    let iceFrac = 0, waterFrac = 0, steamFrac = 0;
+
+    if (qKJ <= q1) {
+      temp = -20 + (qKJ / q1) * 20;
+      stateText = 'მყარი (ყინული)';
+      iceFrac = 1;
+    } else if (qKJ <= q2) {
+      temp = 0;
+      const f = (qKJ - q1) / (q2 - q1);
+      stateText = `დნობა (${Math.round(f * 100)}% წყალი)`;
+      iceFrac = 1 - f;
+      waterFrac = f;
+    } else if (qKJ <= q3) {
+      temp = ((qKJ - q2) / (q3 - q2)) * 100;
+      stateText = 'თხევადი (წყალი)';
+      waterFrac = 1;
+    } else if (qKJ <= q4) {
+      temp = 100;
+      const f = (qKJ - q3) / (q4 - q3);
+      stateText = `დუღილი (${Math.round(f * 100)}% ორთქლი)`;
+      waterFrac = 1 - f;
+      steamFrac = f;
+    } else {
+      temp = 100 + ((qKJ - q4) / (m * 2.0));
+      stateText = 'აირადი (ორთქლი)';
+      steamFrac = 1;
+    }
+
+    return { temp, stateText, iceFrac, waterFrac, steamFrac, q1, q2, q3, q4 };
+  }
+
+  function resetPhase() {
+    pRun = false;
+    document.getElementById('btn-play-p').textContent = '▶ გათბობის ჩართვა';
+    pm = parseFloat(document.getElementById('in-pm').value);
+    pQ = 0;
+    const st = getPhaseState(pm, 0);
+    const maxQ = Math.ceil(st.q4 / 100) * 100 + 100;
+    const qSlider = document.getElementById('in-pq');
+    qSlider.max = maxQ;
+    qSlider.value = 0;
+
+    document.getElementById('lbl-pm').textContent = pm.toFixed(1) + ' კგ';
+    updatePhaseUI();
+  }
+
+  function manualPhase() {
+    pQ = parseFloat(document.getElementById('in-pq').value);
+    updatePhaseUI();
+  }
+
+  function togglePhase() {
+    pRun = !pRun;
+    document.getElementById('btn-play-p').textContent = pRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function updatePhaseUI() {
+    const st = getPhaseState(pm, pQ);
+    document.getElementById('lbl-pq').textContent = Math.round(pQ) + ' კჯ';
+    document.getElementById('tel-pt').textContent = st.temp.toFixed(1) + ' °C';
+    document.getElementById('tel-pq').textContent = Math.round(pQ) + ' კჯ';
+    document.getElementById('tel-state').textContent = st.stateText;
+    document.getElementById('tel-du').textContent = '+' + Math.round(pQ) + ' კჯ';
+
+    drawPhaseGraph(st);
+    drawBeaker(st);
+  }
+
+  function drawPhaseGraph(st) {
+    const c = document.getElementById('phaseGraphCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 48, padR = 18, padT = 24, padB = 36;
+    const gW = W - padL - padR, gH = H - padT - padB;
+    const maxQ = parseFloat(document.getElementById('in-pq').max);
+    const minT = -30, maxT = 130;
+
+    const toX = q => padL + (q / maxQ) * gW;
+    const toY = t => padT + gH - ((t - minT) / (maxT - minT)) * gH;
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    [-20, 0, 50, 100, 120].forEach(tv => {
+      const py = toY(tv);
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + gW, py); ctx.stroke();
+      ctx.fillText(tv + '°', padL - 6, py + 3);
+    });
+
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gH); ctx.lineTo(padL + gW, padT + gH); ctx.stroke();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('t (°C)', 28, padT - 6);
+    ctx.fillText('Q (კჯ)', padL + gW - 18, padT + gH + 26);
+
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(-20));
+    ctx.lineTo(toX(st.q1), toY(0));
+    ctx.lineTo(toX(st.q2), toY(0));
+    ctx.lineTo(toX(st.q3), toY(100));
+    ctx.lineTo(toX(st.q4), toY(100));
+    ctx.lineTo(toX(maxQ), toY(100 + ((maxQ - st.q4) / (pm * 2.0))));
+    ctx.stroke();
+
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(-20));
+    if (pQ > 0) {
+      const pts = [
+        { q: st.q1, t: 0 },
+        { q: st.q2, t: 0 },
+        { q: st.q3, t: 100 },
+        { q: st.q4, t: 100 }
+      ];
+      for (let pt of pts) {
+        if (pQ >= pt.q) ctx.lineTo(toX(pt.q), toY(pt.t));
+      }
+      ctx.lineTo(toX(pQ), toY(st.temp));
+    }
+    ctx.stroke();
+
+    const cx = toX(pQ), cy = toY(st.temp);
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawBeaker(st) {
+    const c = document.getElementById('beakerCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const bW = Math.min(110, W * 0.56);
+    const bX = (W - bW) / 2;
+    const botY = H - 45;
+    const bH = 150;
+    const topY = botY - bH;
+
+    // Liquid water fill
+    const liqH = bH * 0.65 * st.waterFrac;
+    if (liqH > 0.5) {
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.35)';
+      ctx.fillRect(bX + 2, botY - liqH, bW - 4, liqH);
+    }
+
+    // Ice cubes (drawn ONLY when iceFrac > 0)
+    if (st.iceFrac > 0.01) {
+      const iceSize = 26 * Math.cbrt(st.iceFrac);
+      ctx.fillStyle = '#bae6fd';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.5;
+      const baseIceY = liqH > 10 ? (botY - liqH + 4) : (botY - iceSize - 2);
+      ctx.fillRect(bX + bW * 0.22, baseIceY, iceSize, iceSize);
+      ctx.strokeRect(bX + bW * 0.22, baseIceY, iceSize, iceSize);
+      ctx.fillRect(bX + bW * 0.52, baseIceY + 2, iceSize * 0.9, iceSize * 0.9);
+      ctx.strokeRect(bX + bW * 0.52, baseIceY + 2, iceSize * 0.9, iceSize * 0.9);
+    }
+
+    // Steam particles rising
+    if (st.steamFrac > 0.01) {
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+      const count = Math.round(st.steamFrac * 18);
+      for (let i = 0; i < count; i++) {
+        const sx = bX + 15 + ((i * 37) % (bW - 30));
+        const sy = topY - 10 - ((i * 23 + pQ * 0.3) % 65);
+        ctx.beginPath(); ctx.arc(sx, sy, 5 + (i % 4), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Beaker glass walls
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bX, topY);
+    ctx.lineTo(bX, botY);
+    ctx.lineTo(bX + bW, botY);
+    ctx.lineTo(bX + bW, topY);
+    ctx.stroke();
+
+    // Burner flame under beaker
+    if (pRun || pQ > 0) {
+      ctx.fillStyle = pRun ? '#f97316' : '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 16, botY + 24);
+      ctx.quadraticCurveTo(W / 2, botY + 4, W / 2 + 16, botY + 24);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`t = ${st.temp.toFixed(1)} °C`, W / 2, botY + 38);
+  }
+
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.04, (now - lastT) / 1000);
+    lastT = now;
+
+    if (mode === 'engine') {
+      flowOffset = (flowOffset + 32 * dt) % 18;
+      drawEngine();
+    }
+
+    if (mode === 'phase' && pRun) {
+      const maxQ = parseFloat(document.getElementById('in-pq').max);
+      pQ += 180 * dt;
+      if (pQ >= maxQ) {
+        pQ = maxQ;
+        pRun = false;
+        document.getElementById('btn-play-p').textContent = '▶ გათბობის ჩართვა';
+      }
+      document.getElementById('in-pq').value = pQ;
+      updatePhaseUI();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    const eCan = document.getElementById('engCanvas');
+    if (eCan && eCan.parentElement) eCan.width = Math.max(320, eCan.parentElement.clientWidth - 32);
+
+    const pgCan = document.getElementById('phaseGraphCanvas');
+    const bkCan = document.getElementById('beakerCanvas');
+    if (pgCan && pgCan.parentElement) {
+      const totW = pgCan.parentElement.clientWidth - 12;
+      pgCan.width = Math.max(220, totW * 0.64);
+      bkCan.width = Math.max(120, totW * 0.36);
+    }
+    drawEngine();
+    updatePhaseUI();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  updateEngine();
+  resetPhase();
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
