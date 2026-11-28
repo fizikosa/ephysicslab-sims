@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 5. მკთ და იდეალური აირის კანონები</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; color: var(--text); background: #f8fafc;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 5. მკთ და იდეალური აირის კანონები</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('mkt')">მოლეკულური მოდელი და წნევა</button>
+      <button class="tab-btn" onclick="switchMode('iso')">იზოპროცესები და გრაფიკები</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: მკთ მოდელი -->
+  <div id="mode-mkt" class="grid">
+    <div class="card">
+      <h2>მაკროსკოპული პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>ტემპერატურა (T)</span><span class="val-tag" id="lbl-T">300 K (+27°C)</span></div>
+        <input type="range" id="in-T" min="100" max="900" step="25" value="300" oninput="updateMKT()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ჭურჭლის მოცულობა (V)</span><span class="val-tag" id="lbl-V">10.0 ლ</span></div>
+        <input type="range" id="in-V" min="4" max="20" step="1" value="10" oninput="updateMKT()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ნივთიერების რაოდენობა (ν)</span><span class="val-tag" id="lbl-nu">1.0 მოლი</span></div>
+        <input type="range" id="in-nu" min="0.5" max="3.0" step="0.5" value="1.0" oninput="updateMKT()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-m" onclick="toggleMKT()">❚❚ პაუზა</button>
+        <button class="action btn-reset" onclick="resetMKT()">↺ საწყისი</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო ექსპერიმენტები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setMKTPreset(300, 10, 1.0)">ნორმალური პირობები</button>
+        <button class="preset-btn" onclick="setMKTPreset(600, 10, 1.0)">გაცხელება (V = const)</button>
+        <button class="preset-btn" onclick="setMKTPreset(300, 5, 1.0)">ორმაგი შეკუმშვა (T = const)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>მენდელეევ-კლაპეირონის განტოლება:</strong><br>
+        <strong>p · V = ν · R · T</strong> (სადაც R = 8.31 ჯ/(მოლი·K)).<br>
+        • ტემპერატურის ზრდით იზრდება მოლეკულების სითბური მოძრაობის საშუალო კინეტიკური ენერგია (<strong>Eკ = 1.5·kT</strong>) და კედლებზე დაჯახების სიხშირე.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">აირის წნევა (p)</div><div class="stat-val" id="tel-p" style="color:#dc2626;">249.3 კპა</div></div>
+        <div class="stat"><div class="stat-label">კონცენტრაცია (n = N/V)</div><div class="stat-val" id="tel-n">6.02·10²⁵ მ⁻³</div></div>
+        <div class="stat"><div class="stat-label">საშ. კინეტ. ენერგია (Eკ)</div><div class="stat-val" id="tel-ek" style="color:#0d9488;">6.21·10⁻²¹ ჯ</div></div>
+        <div class="stat"><div class="stat-label">საშ. სიჩქარე (vსაშ, O₂)</div><div class="stat-val" id="tel-v">484 მ/წმ</div></div>
+      </div>
+
+      <canvas id="mktCanvas" height="330"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#1e3a8a;"></i> ნელი მოლეკულები</span>
+        <span><i class="dot" style="background:#0d9488;"></i> საშუალო სიჩქარის</span>
+        <span><i class="dot" style="background:#dc2626;"></i> სწრაფი (ცხელი) მოლეკულები</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: იზოპროცესები -->
+  <div id="mode-iso" class="grid hidden">
+    <div class="card">
+      <h2>იზოპროცესის არჩევა</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>პროცესის ტიპი (ν = 1 მოლი)</span></div>
+        <select id="sel-iso" onchange="updateIso()">
+          <option value="isotherm">იზოთერმული (T = const) → გრაფიკი p(V)</option>
+          <option value="isobar">იზობარული (p = const) → გრაფიკი V(T)</option>
+          <option value="isochor">იზოქორული (V = const) → გრაფიკი p(T)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span id="lbl-iso-fix-name">მუდმივი ტემპერატურა (T)</span><span class="val-tag" id="lbl-iso-fix">400 K</span></div>
+        <input type="range" id="in-iso-fix" min="200" max="700" step="50" value="400" oninput="updateIso()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span id="lbl-iso-var-name">მოცულობის ცვლილება (V)</span><span class="val-tag" id="lbl-iso-var">10.0 ლ</span></div>
+        <input type="range" id="in-iso-var" min="4" max="20" step="0.5" value="10" oninput="updateIso()">
+      </div>
+
+      <div class="hint-box" id="iso-hint">
+        <strong>ბოილ-მარიოტის კანონი (T = const):</strong><br>
+        მუდმივი ტემპერატურისას აირის წნევა მოცულობის უკუპროპორციულია: <strong>p₁V₁ = p₂V₂ = const</strong>. გრაფიკზე p(V) მიიღება ჰიპერბოლა (იზოთერმა).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">წნევა (p)</div><div class="stat-val" id="tel-ip" style="color:#dc2626;">332.4 კპა</div></div>
+        <div class="stat"><div class="stat-label">მოცულობა (V)</div><div class="stat-val" id="tel-iv" style="color:#1e3a8a;">10.0 ლ</div></div>
+        <div class="stat"><div class="stat-label">ტემპერატურა (T)</div><div class="stat-val" id="tel-iT" style="color:#0d9488;">400 K</div></div>
+        <div class="stat"><div class="stat-label">შესრულებული მუშაობა (A)</div><div class="stat-val" id="tel-iA">0.0 კჯ</div></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.45fr 1fr; gap:12px;">
+        <canvas id="pvCanvas" height="320"></canvas>
+        <canvas id="cylCanvas" height="320"></canvas>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#1e3a8a;"></i> ცვლადი პარამეტრების გრაფიკი</span>
+        <span><i class="dot" style="background:#dc2626;"></i> აირის მიმდინარე მდგომარეობა</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  const R = 8.31;
+  const kB = 1.38e-23;
+  const NA = 6.02e23;
+  let mode = 'mkt';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'mkt') || (i === 1 && m === 'iso'));
+    });
+    document.getElementById('mode-mkt').classList.toggle('hidden', m !== 'mkt');
+    document.getElementById('mode-iso').classList.toggle('hidden', m !== 'iso');
+    resizeAll();
+  }
+
+  // --- MODE 1: MKT SIMULATION ---
+  let mktRun = true;
+  let mT = 300, mV = 10, mNu = 1.0;
+  let particles = [];
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < 120; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const speedFactor = 0.6 + Math.random() * 0.8;
+      particles.push({
+        nx: Math.random(),
+        ny: Math.random(),
+        vx: Math.cos(ang) * speedFactor,
+        vy: Math.sin(ang) * speedFactor,
+        sf: speedFactor
+      });
+    }
+  }
+
+  function setMKTPreset(T, V, nu) {
+    document.getElementById('in-T').value = T;
+    document.getElementById('in-V').value = V;
+    document.getElementById('in-nu').value = nu;
+    updateMKT();
+  }
+
+  function resetMKT() {
+    setMKTPreset(300, 10, 1.0);
+  }
+
+  function toggleMKT() {
+    mktRun = !mktRun;
+    document.getElementById('btn-play-m').textContent = mktRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function updateMKT() {
+    mT = parseFloat(document.getElementById('in-T').value);
+    mV = parseFloat(document.getElementById('in-V').value);
+    mNu = parseFloat(document.getElementById('in-nu').value);
+
+    const celsius = mT - 273;
+    document.getElementById('lbl-T').textContent = `${mT} K (${celsius >= 0 ? '+' : ''}${celsius}°C)`;
+    document.getElementById('lbl-V').textContent = `${mV.toFixed(1)} ლ`;
+    document.getElementById('lbl-nu').textContent = `${mNu.toFixed(1)} მოლი`;
+
+    const p_kPa = (mNu * R * mT) / mV;
+    const n_conc = (mNu * NA) / (mV * 1e-3);
+    const ek = 1.5 * kB * mT;
+    const v_rms = Math.sqrt((3 * R * mT) / 0.032);
+
+    document.getElementById('tel-p').textContent = p_kPa.toFixed(1) + ' კპა';
+    document.getElementById('tel-n').textContent = (n_conc / 1e25).toFixed(2) + '·10²⁵ მ⁻³';
+    document.getElementById('tel-ek').textContent = (ek * 1e21).toFixed(2) + '·10⁻²¹ ჯ';
+    document.getElementById('tel-v').textContent = Math.round(v_rms) + ' მ/წმ';
+  }
+
+  function drawMKT() {
+    const c = document.getElementById('mktCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 50, padT = 36, padB = 34;
+    const maxChamberW = W - 160;
+    const chamberH = H - padT - padB;
+    const chamberW = (mV / 20) * maxChamberW;
+
+    const heatRatio = (mT - 100) / 800;
+    ctx.fillStyle = `rgba(${Math.round(30 + heatRatio * 210)}, ${Math.round(144 - heatRatio * 80)}, ${Math.round(255 - heatRatio * 200)}, 0.08)`;
+    ctx.fillRect(padL, padT, chamberW, chamberH);
+
+    const activeCount = Math.round(mNu * 40);
+    const pRadius = 5;
+
+    for (let i = 0; i < activeCount; i++) {
+      const p = particles[i];
+      const px = padL + pRadius + p.nx * Math.max(10, chamberW - 2 * pRadius);
+      const py = padT + pRadius + p.ny * (chamberH - 2 * pRadius);
+
+      const effSpeed = Math.sqrt(mT / 300) * p.sf;
+      if (effSpeed < 0.9) ctx.fillStyle = '#1e3a8a';
+      else if (effSpeed < 1.45) ctx.fillStyle = '#0d9488';
+      else ctx.fillStyle = '#dc2626';
+
+      ctx.beginPath();
+      ctx.arc(px, py, pRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(padL + maxChamberW + 25, padT);
+    ctx.lineTo(padL, padT);
+    ctx.lineTo(padL, padT + chamberH);
+    ctx.lineTo(padL + maxChamberW + 25, padT + chamberH);
+    ctx.stroke();
+
+    const pistonX = padL + chamberW;
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.fillRect(pistonX, padT + 2, 16, chamberH - 4);
+    ctx.strokeRect(pistonX, padT + 2, 16, chamberH - 4);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(pistonX + 16, padT + chamberH / 2 - 7, 70, 14);
+    ctx.strokeRect(pistonX + 16, padT + chamberH / 2 - 7, 70, 14);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`V = ${mV.toFixed(1)} ლ`, padL + chamberW / 2, padT + chamberH + 20);
+    ctx.fillText('მოძრავი დგუში', pistonX + 45, padT - 10);
+  }
+
+  // --- MODE 2: ISOPROCESSES WITH MATCHING AXES ---
+  let isoType = 'isotherm';
+  let isoFix = 400, isoVar = 10;
+
+  function updateIso() {
+    isoType = document.getElementById('sel-iso').value;
+    const fixInput = document.getElementById('in-iso-fix');
+    const varInput = document.getElementById('in-iso-var');
+
+    if (isoType === 'isotherm') {
+      document.getElementById('lbl-iso-fix-name').textContent = 'მუდმივი ტემპერატურა (T)';
+      fixInput.min = 200; fixInput.max = 700; fixInput.step = 50;
+      isoFix = parseFloat(fixInput.value);
+      document.getElementById('lbl-iso-fix').textContent = isoFix + ' K';
+
+      document.getElementById('lbl-iso-var-name').textContent = 'მოცულობა (V)';
+      varInput.min = 4; varInput.max = 20; varInput.step = 0.5;
+      isoVar = parseFloat(varInput.value);
+      document.getElementById('lbl-iso-var').textContent = isoVar.toFixed(1) + ' ლ';
+
+      document.getElementById('iso-hint').innerHTML = '<strong>ბოილ-მარიოტის კანონი (T = const):</strong><br>მუდმივი ტემპერატურისას წნევა მოცულობის უკუპროპორციულია: <strong>p₁V₁ = p₂V₂ = const</strong>. გრაფიკზე <strong>p(V)</strong> მიიღება ჰიპერბოლა.';
+    } else if (isoType === 'isobar') {
+      document.getElementById('lbl-iso-fix-name').textContent = 'მუდმივი წნევა (p)';
+      fixInput.min = 200; fixInput.max = 500; fixInput.step = 50;
+      if (parseFloat(fixInput.value) > 500) fixInput.value = 300;
+      isoFix = parseFloat(fixInput.value);
+      document.getElementById('lbl-iso-fix').textContent = isoFix + ' კპა';
+
+      document.getElementById('lbl-iso-var-name').textContent = 'ტემპერატურა (T)';
+      varInput.min = 200; varInput.max = 700; varInput.step = 25;
+      if (parseFloat(varInput.value) < 200) varInput.value = 400;
+      isoVar = parseFloat(varInput.value);
+      document.getElementById('lbl-iso-var').textContent = isoVar + ' K';
+
+      document.getElementById('iso-hint').innerHTML = '<strong>გეი-ლუსაკის კანონი (p = const):</strong><br>მუდმივი წნევისას მოცულობა აბსოლუტური ტემპერატურის პირდაპირპროპორციულია: <strong>V / T = const</strong>. გრაფიკზე <strong>V(T)</strong> არის წრფე, რომლის გაგრძელება გადის კოორდინატთა სათავეზე (0 K).';
+    } else {
+      document.getElementById('lbl-iso-fix-name').textContent = 'მუდმივი მოცულობა (V)';
+      fixInput.min = 6; fixInput.max = 18; fixInput.step = 2;
+      if (parseFloat(fixInput.value) > 18) fixInput.value = 10;
+      isoFix = parseFloat(fixInput.value);
+      document.getElementById('lbl-iso-fix').textContent = isoFix + ' ლ';
+
+      document.getElementById('lbl-iso-var-name').textContent = 'ტემპერატურა (T)';
+      varInput.min = 200; varInput.max = 750; varInput.step = 25;
+      if (parseFloat(varInput.value) < 200) varInput.value = 400;
+      isoVar = parseFloat(varInput.value);
+      document.getElementById('lbl-iso-var').textContent = isoVar + ' K';
+
+      document.getElementById('iso-hint').innerHTML = '<strong>შარლის კანონი (V = const):</strong><br>მუდმივი მოცულობისას წნევა აბსოლუტური ტემპერატურის პირდაპირპროპორციულია: <strong>p / T = const</strong>. გრაფიკზე <strong>p(T)</strong> არის წრფე, რომლის გაგრძელება გადის სათავეზე (0 K), ხოლო მუშაობა <strong>A = 0</strong>.';
+    }
+
+    drawIso();
+  }
+
+  function drawIso() {
+    let p = 0, V = 0, T = 0, workKJ = 0;
+    const nu = 1.0;
+
+    if (isoType === 'isotherm') {
+      T = isoFix;
+      V = isoVar;
+      p = (nu * R * T) / V;
+      workKJ = (nu * R * T * Math.log(V / 4)) / 1000;
+    } else if (isoType === 'isobar') {
+      p = isoFix;
+      T = isoVar;
+      V = (nu * R * T) / p;
+      workKJ = (p * (V - 4)) / 1000;
+    } else {
+      V = isoFix;
+      T = isoVar;
+      p = (nu * R * T) / V;
+      workKJ = 0;
+    }
+
+    document.getElementById('tel-ip').textContent = p.toFixed(1) + ' კპა';
+    document.getElementById('tel-iv').textContent = V.toFixed(1) + ' ლ';
+    document.getElementById('tel-iT').textContent = Math.round(T) + ' K';
+    document.getElementById('tel-iA').textContent = workKJ.toFixed(2) + ' კჯ';
+
+    const c = document.getElementById('pvCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 50, padR = 20, padT = 26, padB = 36;
+    const gW = W - padL - padR, gH = H - padT - padB;
+
+    let maxX = 22, maxY = 800, xStep = 5, yStep = 200;
+    let xTitle = 'V (ლ)', yTitle = 'p (კპა)';
+    let curXVal = V, curYVal = p;
+
+    if (isoType === 'isobar') {
+      maxX = 800; maxY = 30; xStep = 200; yStep = 5;
+      xTitle = 'T (K)'; yTitle = 'V (ლ)';
+      curXVal = T; curYVal = V;
+    } else if (isoType === 'isochor') {
+      maxX = 800; maxY = 1000; xStep = 200; yStep = 250;
+      xTitle = 'T (K)'; yTitle = 'p (კპა)';
+      curXVal = T; curYVal = p;
+    }
+
+    const toX = val => padL + (val / maxX) * gW;
+    const toY = val => padT + gH - (Math.min(maxY, val) / maxY) * gH;
+
+    // Grid
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    for (let yv = 0; yv <= maxY; yv += yStep) {
+      const py = toY(yv);
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + gW, py); ctx.stroke();
+      ctx.fillText(yv, padL - 6, py + 3);
+    }
+    ctx.textAlign = 'center';
+    for (let xv = 0; xv <= maxX; xv += xStep) {
+      const px = toX(xv);
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + gH); ctx.stroke();
+      ctx.fillText(xv, px, padT + gH + 15);
+    }
+
+    // Axes
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gH); ctx.lineTo(padL + gW, padT + gH); ctx.stroke();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(yTitle, 26, padT - 8);
+    ctx.fillText(xTitle, padL + gW - 14, padT + gH + 29);
+
+    // Process Graph
+    if (isoType === 'isotherm') {
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      let started = false;
+      for (let vv = 3.5; vv <= 20.5; vv += 0.3) {
+        const pp = (nu * R * T) / vv;
+        if (pp <= maxY) {
+          const px = toX(vv), py = toY(pp);
+          if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        }
+      }
+      ctx.stroke();
+    } else if (isoType === 'isobar') {
+      // Dashed extrapolation from (0 K, 0 L) to (200 K, V_200)
+      const v200 = (nu * R * 200) / p;
+      const v700 = Math.min(maxY, (nu * R * 700) / p);
+      const tEnd = (v700 * p) / (nu * R);
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(toX(0), toY(0));
+      ctx.lineTo(toX(200), toY(v200));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(toX(200), toY(v200));
+      ctx.lineTo(toX(tEnd), toY(v700));
+      ctx.stroke();
+    } else {
+      // Isochor: dashed from (0 K, 0 kPa) to (200 K, p_200)
+      const p200 = (nu * R * 200) / V;
+      const p750 = Math.min(maxY, (nu * R * 750) / V);
+      const tEnd = (p750 * V) / (nu * R);
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(toX(0), toY(0));
+      ctx.lineTo(toX(200), toY(p200));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(toX(200), toY(p200));
+      ctx.lineTo(toX(tEnd), toY(p750));
+      ctx.stroke();
+    }
+
+    // Active state dot
+    const curX = toX(curXVal), curY = toY(curYVal);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, curY); ctx.lineTo(curX, curY); ctx.lineTo(curX, padT + gH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(curX, curY, 6.5, 0, Math.PI * 2); ctx.fill();
+
+    drawIsoCylinder(V, T);
+  }
+
+  function drawIsoCylinder(V, T) {
+    const c = document.getElementById('cylCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cylW = Math.min(110, W * 0.55);
+    const cylX = (W - cylW) / 2;
+    const botY = H - 32;
+    const maxH = H - 80;
+    const gasH = Math.min(maxH, (V / 30) * maxH);
+    const topGasY = botY - gasH;
+
+    const heat = Math.min(1, Math.max(0, (T - 150) / 600));
+    ctx.fillStyle = `rgba(${Math.round(30 + heat * 215)}, ${Math.round(144 - heat * 80)}, ${Math.round(255 - heat * 200)}, 0.22)`;
+    ctx.fillRect(cylX, topGasY, cylW, gasH);
+
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(cylX, botY - maxH - 15);
+    ctx.lineTo(cylX, botY);
+    ctx.lineTo(cylX + cylW, botY);
+    ctx.lineTo(cylX + cylW, botY - maxH - 15);
+    ctx.stroke();
+
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(cylX + 2, topGasY - 12, cylW - 4, 12);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(W / 2 - 5, topGasY - 42, 10, 30);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`V = ${V.toFixed(1)} ლ`, W / 2, botY - gasH / 2 + 4);
+    ctx.fillText(`T = ${Math.round(T)} K`, W / 2, botY + 18);
+  }
+
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.04, (now - lastT) / 1000);
+    lastT = now;
+
+    if (mode === 'mkt') {
+      if (mktRun) {
+        const speedMult = Math.sqrt(mT / 300) * 0.55;
+        const widthRatio = 10 / mV;
+        particles.forEach(p => {
+          p.nx += p.vx * speedMult * widthRatio * dt;
+          p.ny += p.vy * speedMult * dt;
+          if (p.nx <= 0) { p.nx = 0; p.vx = Math.abs(p.vx); }
+          if (p.nx >= 1) { p.nx = 1; p.vx = -Math.abs(p.vx); }
+          if (p.ny <= 0) { p.ny = 0; p.vy = Math.abs(p.vy); }
+          if (p.ny >= 1) { p.ny = 1; p.vy = -Math.abs(p.vy); }
+        });
+      }
+      drawMKT();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    const mCan = document.getElementById('mktCanvas');
+    if (mCan && mCan.parentElement) mCan.width = Math.max(320, mCan.parentElement.clientWidth - 32);
+
+    const pvCan = document.getElementById('pvCanvas');
+    const cylCan = document.getElementById('cylCanvas');
+    if (pvCan && pvCan.parentElement) {
+      const totW = pvCan.parentElement.clientWidth - 12;
+      pvCan.width = Math.max(220, totW * 0.62);
+      cylCan.width = Math.max(130, totW * 0.38);
+    }
+    drawMKT();
+    drawIso();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  initParticles();
+  updateMKT();
+  updateIso();
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
