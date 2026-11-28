@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 3. მუდმივობის კანონები მექანიკაში</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 3. მუდმივობის კანონები მექანიკაში</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('collision')">იმპულსი და დაჯახებები</button>
+      <button class="tab-btn" onclick="switchMode('energy')">ენერგიის გარდაქმნა</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: დაჯახებები -->
+  <div id="mode-collision" class="grid">
+    <div class="card">
+      <h2>ურიკების პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>მასა m₁ (ლურჯი)</span><span class="val-tag" id="lbl-m1">4.0 კგ</span></div>
+        <input type="range" id="in-m1" min="1" max="10" step="1" value="4" oninput="resetCol()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>სიჩქარე v₁</span><span class="val-tag" id="lbl-v1">6.0 მ/წმ</span></div>
+        <input type="range" id="in-v1" min="-10" max="10" step="1" value="6" oninput="resetCol()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მასა m₂ (ნარინჯისფერი)</span><span class="val-tag" id="lbl-m2">2.0 კგ</span></div>
+        <input type="range" id="in-m2" min="1" max="10" step="1" value="2" oninput="resetCol()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>სიჩქარე v₂</span><span class="val-tag" id="lbl-v2">-3.0 მ/წმ</span></div>
+        <input type="range" id="in-v2" min="-10" max="10" step="1" value="-3" oninput="resetCol()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>დრეკადობის კოეფიციენტი (e)</span><span class="val-tag" id="lbl-e">1.00 (დრეკადი)</span></div>
+        <input type="range" id="in-e" min="0" max="1" step="0.25" value="1" oninput="resetCol()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-c" onclick="toggleCol()">▶ გაშვება</button>
+        <button class="action btn-reset" onclick="resetCol()">↺ თავიდან</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setColPreset(3, 6, 3, 0, 1)">ტოლი მასები (დრეკადი)</button>
+        <button class="preset-btn" onclick="setColPreset(4, 6, 2, 0, 0)">არადრეკადი შერწყმა (e=0)</button>
+        <button class="preset-btn" onclick="setColPreset(2, 8, 8, -2, 1)">მსუბუქი და მძიმე (დრეკადი)</button>
+        <button class="preset-btn" onclick="setColPreset(5, 4, 5, -4, 0)">შემხვედრი შეჩერება</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>იმპულსის მუდმივობის კანონი:</strong><br>
+        ჩაკეტილ სისტემაში სხეულთა იმპულსების ჯამი უცვლელია: <strong>m₁v₁ + m₂v₂ = m₁u₁ + m₂u₂</strong>.<br>
+        • <strong>e = 1</strong>: ინახება როგორც იმპულსი, ისე კინეტიკური ენერგია.<br>
+        • <strong>e = 0</strong>: სხეულები ერთად აგრძელებენ მოძრაობას, კინეტიკური ენერგიის ნაწილი გარდაიქმნება სითბოდ.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">იმპულსი p₁ = m₁v₁</div><div class="stat-val" id="tel-p1">24.0 კგ·მ/წმ</div></div>
+        <div class="stat"><div class="stat-label">იმპულსი p₂ = m₂v₂</div><div class="stat-val" id="tel-p2">-6.0 კგ·მ/წმ</div></div>
+        <div class="stat"><div class="stat-label">ჯამური იმპულსი (pჯამ)</div><div class="stat-val" id="tel-ptot" style="color:#0d9488;">18.0 კგ·მ/წმ</div></div>
+        <div class="stat"><div class="stat-label">სრული კინეტიკური (Eკ)</div><div class="stat-val" id="tel-ek">81.0 ჯ</div></div>
+      </div>
+
+      <canvas id="colCanvas" height="330"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#1e3a8a;"></i> ურიკა 1 (m₁)</span>
+        <span><i class="dot" style="background:#f97316;"></i> ურიკა 2 (m₂)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> სიჩქარის / იმპულსის ვექტორი</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: მექანიკური ენერგიის გარდაქმნა -->
+  <div id="mode-energy" class="grid hidden">
+    <div class="card">
+      <h2>სისტემის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>საწყისი სიმაღლე (h₀)</span><span class="val-tag" id="lbl-eh">8.0 მ</span></div>
+        <input type="range" id="in-eh" min="2" max="10" step="1" value="8" oninput="resetEnergy()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>სხეულის მასა (m)</span><span class="val-tag" id="lbl-em">2.0 კგ</span></div>
+        <input type="range" id="in-em" min="1" max="8" step="1" value="2" oninput="resetEnergy()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ხახუნის კოეფიციენტი (μ)</span><span class="val-tag" id="lbl-emu">0.00 (იდეალური)</span></div>
+        <input type="range" id="in-emu" min="0" max="0.25" step="0.05" value="0" oninput="resetEnergy()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-e" onclick="toggleEnergy()">▶ გაშვება</button>
+        <button class="action btn-reset" onclick="resetEnergy()">↺ თავიდან</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setEnPreset(8, 2, 0)">უხახუნო რხევა (E = const)</button>
+        <button class="preset-btn" onclick="setEnPreset(10, 3, 0.10)">მილევადი მოძრაობა ხახუნით</button>
+        <button class="preset-btn" onclick="setEnPreset(6, 4, 0.20)">ძლიერი ხახუნი (E → Q)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>ენერგიის მუდმივობის კანონი (g = 10 მ/წმ²):</strong><br>
+        • ხახუნის არარსებობისას (μ = 0): <strong>Eპ + Eკ = mgh₀ = const</strong>.<br>
+        • ხახუნის არსებობისას: მექანიკური ენერგიის კლება ტოლია ხახუნის ძალის მუშაობისა (გამოყოფილი სითბოსი Q).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">პოტენციური (Eპ = mgh)</div><div class="stat-val" id="tel-ep" style="color:#7c3aed;">160.0 ჯ</div></div>
+        <div class="stat"><div class="stat-label">კინეტიკური (Eკ = mv²/2)</div><div class="stat-val" id="tel-eek" style="color:#0d9488;">0.0 ჯ</div></div>
+        <div class="stat"><div class="stat-label">სითბური (Q = |Aხახ|)</div><div class="stat-val" id="tel-eq" style="color:#dc2626;">0.0 ჯ</div></div>
+        <div class="stat"><div class="stat-label">სრული ენერგია (Eსრ)</div><div class="stat-val" id="tel-etot">160.0 ჯ</div></div>
+      </div>
+
+      <canvas id="enCanvas" height="360"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#7c3aed;"></i> Eპ — პოტენციური ენერგია</span>
+        <span><i class="dot" style="background:#0d9488;"></i> Eკ — კინეტიკური ენერგია</span>
+        <span><i class="dot" style="background:#dc2626;"></i> Q — სითბური ენერგია (ხახუნი)</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  const g = 10;
+  let mode = 'collision';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'collision') || (i === 1 && m === 'energy'));
+    });
+    document.getElementById('mode-collision').classList.toggle('hidden', m !== 'collision');
+    document.getElementById('mode-energy').classList.toggle('hidden', m !== 'energy');
+    resizeAll();
+  }
+
+  // --- MODE 1: COLLISIONS ---
+  let cRun = false, collided = false;
+  let m1 = 4, v1 = 6, m2 = 2, v2 = -3, elast = 1;
+  let x1 = -4, x2 = 4;
+
+  function setColPreset(nm1, nv1, nm2, nv2, ne) {
+    document.getElementById('in-m1').value = nm1;
+    document.getElementById('in-v1').value = nv1;
+    document.getElementById('in-m2').value = nm2;
+    document.getElementById('in-v2').value = nv2;
+    document.getElementById('in-e').value = ne;
+    resetCol();
+  }
+
+  function updateColTelemetry() {
+    const p1 = m1 * v1;
+    const p2 = m2 * v2;
+    const ptot = p1 + p2;
+    const ek = 0.5 * m1 * v1 * v1 + 0.5 * m2 * v2 * v2;
+
+    document.getElementById('tel-p1').textContent = p1.toFixed(1) + ' კგ·მ/წმ';
+    document.getElementById('tel-p2').textContent = p2.toFixed(1) + ' კგ·მ/წმ';
+    document.getElementById('tel-ptot').textContent = ptot.toFixed(1) + ' კგ·მ/წმ';
+    document.getElementById('tel-ek').textContent = ek.toFixed(1) + ' ჯ';
+  }
+
+  function resetCol() {
+    cRun = false;
+    collided = false;
+    document.getElementById('btn-play-c').textContent = '▶ გაშვება';
+
+    m1 = parseFloat(document.getElementById('in-m1').value);
+    v1 = parseFloat(document.getElementById('in-v1').value);
+    m2 = parseFloat(document.getElementById('in-m2').value);
+    v2 = parseFloat(document.getElementById('in-v2').value);
+    elast = parseFloat(document.getElementById('in-e').value);
+
+    document.getElementById('lbl-m1').textContent = m1.toFixed(1) + ' კგ';
+    document.getElementById('lbl-v1').textContent = v1.toFixed(1) + ' მ/წმ';
+    document.getElementById('lbl-m2').textContent = m2.toFixed(1) + ' კგ';
+    document.getElementById('lbl-v2').textContent = v2.toFixed(1) + ' მ/წმ';
+
+    let eLabel = elast.toFixed(2);
+    if (elast === 1) eLabel += ' (დრეკადი)';
+    else if (elast === 0) eLabel += ' (არადრეკადი)';
+    document.getElementById('lbl-e').textContent = eLabel;
+
+    x1 = -4.2;
+    x2 = 4.2;
+    updateColTelemetry();
+    drawCol();
+  }
+
+  function toggleCol() {
+    cRun = !cRun;
+    document.getElementById('btn-play-c').textContent = cRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function drawCol() {
+    const c = document.getElementById('colCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const trackY = H * 0.65;
+    const scaleX = (W - 120) / 20; // -10m to +10m
+    const toPx = m => W / 2 + m * scaleX;
+
+    // Track line
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(0, trackY, W, H - trackY);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(20, trackY); ctx.lineTo(W - 20, trackY); ctx.stroke();
+
+    // Scale ticks
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'center';
+    for (let m = -9; m <= 9; m += 3) {
+      const px = toPx(m);
+      ctx.beginPath(); ctx.moveTo(px, trackY); ctx.lineTo(px, trackY + 6); ctx.stroke();
+      ctx.fillText(m + 'მ', px, trackY + 19);
+    }
+
+    // Status banner
+    ctx.font = 'bold 13px sans-serif';
+    if (!collided) {
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillText('დაჯახებამდე: pჯამ = m₁v₁ + m₂v₂', W / 2, 26);
+    } else {
+      ctx.fillStyle = '#0d9488';
+      ctx.fillText('დაჯახების შემდეგ: ჯამური იმპულსი უცვლელია!', W / 2, 26);
+    }
+
+    // Carts
+    const w1 = 56 + m1 * 3.5, h1 = 42 + m1 * 2;
+    const w2 = 56 + m2 * 3.5, h2 = 42 + m2 * 2;
+    const px1 = toPx(x1);
+    const px2 = toPx(x2);
+
+    drawCart(ctx, px1, trackY, w1, h1, '#1e3a8a', '#dbeafe', `m₁=${m1}კგ`, v1);
+    drawCart(ctx, px2, trackY, w2, h2, '#ea580c', '#ffedd5', `m₂=${m2}კგ`, v2);
+  }
+
+  function drawCart(ctx, cx, groundY, w, h, strokeCol, fillCol, label, vel) {
+    const wheelR = 7;
+    const bodyBottom = groundY - wheelR;
+    ctx.fillStyle = fillCol;
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(cx - w / 2, bodyBottom - h, w, h);
+    ctx.strokeRect(cx - w / 2, bodyBottom - h, w, h);
+
+    // Wheels
+    ctx.fillStyle = '#334155';
+    ctx.beginPath(); ctx.arc(cx - w * 0.28, groundY - wheelR, wheelR, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + w * 0.28, groundY - wheelR, wheelR, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = strokeCol;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx, bodyBottom - h / 2 + 4);
+
+    // Velocity vector
+    if (Math.abs(vel) > 0.05) {
+      const vLen = Math.max(-110, Math.min(110, vel * 10));
+      const yVec = bodyBottom - h - 18;
+      drawArrow(ctx, cx, yVec, cx + vLen, yVec, '#0d9488', `v=${vel.toFixed(1)}მ/წმ`, 0, -8);
+    } else {
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('v = 0', cx, bodyBottom - h - 12);
+    }
+  }
+
+  // --- MODE 2: ENERGY CONSERVATION ON TRACK ---
+  let eRun = false;
+  let eh0 = 8, em = 2, emu = 0;
+  let posS = 0, velS = 0, heatQ = 0; // posS in [-10, 10] horizontal coordinate of track y = 0.1 * x^2
+
+  function setEnPreset(h, m, mu) {
+    document.getElementById('in-eh').value = h;
+    document.getElementById('in-em').value = m;
+    document.getElementById('in-emu').value = mu;
+    resetEnergy();
+  }
+
+  function getTrackHeight(x) {
+    return 0.1 * x * x; // max height 10m at x = ±10m
+  }
+
+  function getTrackSlope(x) {
+    return 0.2 * x; // dy/dx
+  }
+
+  function resetEnergy() {
+    eRun = false;
+    document.getElementById('btn-play-e').textContent = '▶ გაშვება';
+
+    eh0 = parseFloat(document.getElementById('in-eh').value);
+    em = parseFloat(document.getElementById('in-em').value);
+    emu = parseFloat(document.getElementById('in-emu').value);
+
+    document.getElementById('lbl-eh').textContent = eh0.toFixed(1) + ' მ';
+    document.getElementById('lbl-em').textContent = em.toFixed(1) + ' კგ';
+    document.getElementById('lbl-emu').textContent = emu === 0 ? '0.00 (იდეალური)' : emu.toFixed(2);
+
+    posS = -Math.sqrt(eh0 / 0.1);
+    velS = 0;
+    heatQ = 0;
+    updateEnergyTelemetry();
+    drawEnergy();
+  }
+
+  function toggleEnergy() {
+    eRun = !eRun;
+    document.getElementById('btn-play-e').textContent = eRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function updateEnergyTelemetry() {
+    const h = Math.max(0, getTrackHeight(posS));
+    const ep = em * g * h;
+    const ek = 0.5 * em * velS * velS;
+    const etot = ep + ek + heatQ;
+
+    document.getElementById('tel-ep').textContent = ep.toFixed(1) + ' ჯ';
+    document.getElementById('tel-eek').textContent = ek.toFixed(1) + ' ჯ';
+    document.getElementById('tel-eq').textContent = heatQ.toFixed(1) + ' ჯ';
+    document.getElementById('tel-etot').textContent = etot.toFixed(1) + ' ჯ';
+    return { h, ep, ek, etot };
+  }
+
+  function drawEnergy() {
+    const c = document.getElementById('enCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const { h, ep, ek, etot } = updateEnergyTelemetry();
+
+    // Left area: parabolic track; Right area: live energy bars
+    const barAreaW = 195;
+    const trackW = W - barAreaW - 30;
+    const padL = 45, padB = 38, padT = 32;
+    const gW = trackW - padL;
+    const gH = H - padT - padB;
+
+    const toPxX = x => padL + ((x + 10) / 20) * gW;
+    const toPxY = y => padT + ((10 - y) / 10) * gH;
+
+    // Height grid lines
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'right';
+    for (let y = 0; y <= 10; y += 2) {
+      const py = toPxY(y);
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + gW, py); ctx.stroke();
+      ctx.fillText(y + 'მ', padL - 6, py + 4);
+    }
+
+    // Parabolic track curve
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let x = -10; x <= 10.05; x += 0.25) {
+      const px = toPxX(x), py = toPxY(getTrackHeight(x));
+      if (x === -10) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Initial height dashed line
+    const y0Px = toPxY(eh0);
+    ctx.strokeStyle = '#7c3aed';
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, y0Px); ctx.lineTo(padL + gW, y0Px); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#7c3aed';
+    ctx.textAlign = 'left';
+    ctx.fillText(`h₀ = ${eh0}მ`, padL + 6, y0Px - 5);
+
+    // Ball on track
+    const bx = toPxX(posS);
+    const by = toPxY(h);
+    ctx.fillStyle = '#0d9488';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(bx, by - 9, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Height indicator under ball
+    if (h > 0.2) {
+      ctx.strokeStyle = '#7c3aed';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, toPxY(0)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // --- ENERGY BARS ON RIGHT ---
+    const bxStart = trackW + 25;
+    const maxE = Math.max(10, em * g * 10);
+    const barMaxH = gH;
+    const barBaseY = padT + gH;
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.fillRect(bxStart - 10, padT - 10, barAreaW, gH + 38);
+    ctx.strokeRect(bxStart - 10, padT - 10, barAreaW, gH + 38);
+
+    const bars = [
+      { label: 'Eპ', val: ep, col: '#7c3aed' },
+      { label: 'Eკ', val: ek, col: '#0d9488' },
+      { label: 'Q', val: heatQ, col: '#dc2626' },
+      { label: 'Eსრ', val: etot, col: '#1e3a8a' }
+    ];
+
+    bars.forEach((b, idx) => {
+      const bW = 28;
+      const x = bxStart + idx * 44;
+      const bH = Math.min(barMaxH, (b.val / maxE) * barMaxH);
+      ctx.fillStyle = b.col;
+      ctx.fillRect(x, barBaseY - bH, bW, bH);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label, x + bW / 2, barBaseY + 15);
+      ctx.font = '10px monospace';
+      ctx.fillText(b.val.toFixed(0), x + bW / 2, barBaseY - bH - 5);
+    });
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, label, lx, ly) {
+    const head = 7;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(label, x2 + (lx || 0), y2 + (ly || 0));
+    }
+  }
+
+  // --- ANIMATION LOOP ---
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.04, (now - lastT) / 1000);
+    lastT = now;
+
+    if (mode === 'collision' && cRun) {
+      x1 += v1 * dt;
+      x2 += v2 * dt;
+
+      // Minimum center distance in meters
+      const minDist = 1.65;
+      if (!collided && x2 - x1 <= minDist) {
+        collided = true;
+        x1 = x2 - minDist;
+        const u1 = (m1 * v1 + m2 * v2 + m2 * elast * (v2 - v1)) / (m1 + m2);
+        const u2 = (m1 * v1 + m2 * v2 + m1 * elast * (v1 - v2)) / (m1 + m2);
+        v1 = u1;
+        v2 = u2;
+        updateColTelemetry();
+      }
+
+      // Wall bounce to keep inside view
+      if (x1 < -9.2) { x1 = -9.2; v1 = Math.abs(v1); updateColTelemetry(); }
+      if (x2 > 9.2) { x2 = 9.2; v2 = -Math.abs(v2); updateColTelemetry(); }
+
+      drawCol();
+    }
+
+    if (mode === 'energy' && eRun) {
+      const subSteps = 8;
+      const subDt = dt / subSteps;
+      const eInitial = em * g * eh0;
+
+      for (let i = 0; i < subSteps; i++) {
+        const slope = getTrackSlope(posS);
+        const theta = Math.atan(slope);
+        const aGrav = -g * Math.sin(theta);
+
+        let aFric = 0;
+        if (emu > 0 && Math.abs(velS) > 0.01) {
+          const dir = velS > 0 ? 1 : -1;
+          aFric = -dir * emu * g * Math.cos(theta);
+        }
+
+        const aTot = aGrav + aFric;
+        velS += aTot * subDt;
+        const ds = velS * subDt;
+        posS += ds * Math.cos(theta);
+
+        if (emu > 0) {
+          const dQ = emu * em * g * Math.cos(theta) * Math.abs(ds);
+          heatQ = Math.min(eInitial, heatQ + dQ);
+        }
+
+        // Exact energy clamp so numerical integration never drifts
+        const hCur = Math.max(0, getTrackHeight(posS));
+        const remMech = Math.max(0, eInitial - heatQ - em * g * hCur);
+        const exactSpeed = Math.sqrt((2 * remMech) / em);
+        velS = (velS >= 0 ? 1 : -1) * exactSpeed;
+
+        if (remMech < 0.05 && Math.abs(posS) < 0.15 && emu > 0) {
+          posS = 0; velS = 0; heatQ = eInitial;
+          eRun = false;
+          document.getElementById('btn-play-e').textContent = '▶ გაშვება';
+          break;
+        }
+      }
+      drawEnergy();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    ['colCanvas', 'enCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement) c.width = Math.max(320, c.parentElement.clientWidth - 32);
+    });
+    drawCol();
+    drawEnergy();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  resetCol();
+  resetEnergy();
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
