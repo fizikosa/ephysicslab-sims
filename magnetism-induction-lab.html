@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 9. მაგნიტური ველი და ელექტრომაგნიტური ინდუქცია</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 11px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.88rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; color: var(--text); background: #f8fafc;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.02rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 9. მაგნიტური ველი და ელექტრომაგნიტური ინდუქცია</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('lorentz')">ლორენცის ძალა და ტრაექტორია</button>
+      <button class="tab-btn" onclick="switchMode('induction')">ელექტრომაგნიტური ინდუქცია (ფარადეის კანონი)</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: ლორენცის ძალა -->
+  <div id="mode-lorentz" class="grid">
+    <div class="card">
+      <h2>ნაწილაკისა და ველის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>დამუხტული ნაწილაკი</span></div>
+        <select id="sel-part" onchange="resetLorentz()">
+          <option value="proton">პროტონი (+e, m = 1.67·10⁻²⁷ კგ)</option>
+          <option value="alpha">ალფა-ნაწილაკი (+2e, m = 6.64·10⁻²⁷ კგ)</option>
+          <option value="electron">ელექტრონი (−e, m = 9.11·10⁻³¹ კგ)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მაგნიტური ინდუქცია (B)</span><span class="val-tag" id="lbl-B">0.50 ტლ</span></div>
+        <input type="range" id="in-B" min="0.2" max="1.5" step="0.1" value="0.5" oninput="updateLorentz()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ველის მიმართულება</span></div>
+        <select id="sel-bdir" onchange="updateLorentz()">
+          <option value="in">ჩვენგან ნახაზისკენ (⊗)</option>
+          <option value="out">ნახაზიდან ჩვენკენ (⊙)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ნაწილაკის სიჩქარე (v)</span><span class="val-tag" id="lbl-v">2.0·10⁶ მ/წმ</span></div>
+        <input type="range" id="in-v" min="1.0" max="5.0" step="0.5" value="2.0" oninput="updateLorentz()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-l" onclick="toggleLorentz()">❚❚ პაუზა</button>
+        <button class="action btn-reset" onclick="resetLorentz()">↺ თავიდან</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>ლორენცის ძალა (v ⊥ B):</strong><br>
+        • ძალის მოდული: <strong>Fლ = |q| · v · B</strong> (მიმართულება განისაზღვრება მარცხენა ხელის წესით).<br>
+        • რადგან Fლ ყოველთვის სიჩქარის მართობულია, ნაწილაკი მოძრაობს წრეწირზე რადიუსით: <strong>R = (m · v) / (|q| · B)</strong>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">ლორენცის ძალა (Fლ)</div><div class="stat-val" id="tel-fl" style="color:#0d9488;">1.60·10⁻¹³ ნ</div></div>
+        <div class="stat"><div class="stat-label">ტრაექტორიის რადიუსი (R)</div><div class="stat-val" id="tel-lr" style="color:#1e3a8a;">4.18 სმ</div></div>
+        <div class="stat"><div class="stat-label">ბრუნვის პერიოდი (T)</div><div class="stat-val" id="tel-lt">131 ნწმ</div></div>
+        <div class="stat"><div class="stat-label">ბრუნვის მიმართულება</div><div class="stat-val" id="tel-ldir" style="font-size:0.86rem;">საათის ისრის საწინ.</div></div>
+      </div>
+
+      <canvas id="lorentzCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#f97316;"></i> სიჩქარის ვექტორი (v)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> ლორენცის ძალა (Fლ — ცენტრისკენული)</span>
+        <span><i class="dot" style="background:#94a3b8;"></i> მაგნიტური ველი (B)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: ელექტრომაგნიტური ინდუქცია -->
+  <div id="mode-induction" class="grid hidden">
+    <div class="card">
+      <h2>კოჭასა და მაგნიტის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>კოჭას ხვიათა რიცხვი (N)</span><span class="val-tag" id="lbl-N">200 ხვია</span></div>
+        <input type="range" id="in-N" min="50" max="500" step="50" value="200" oninput="updateIndParams()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მაგნიტის პოლუსები</span></div>
+        <select id="sel-pole" onchange="updateIndParams()">
+          <option value="N">ჩრდილოეთ პოლუსით (N) კოჭასკენ</option>
+          <option value="S">სამხრეთ პოლუსით (S) კოჭასკენ</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მაგნიტის პოზიცია (ხელით მართვა)</span><span class="val-tag" id="lbl-mx">გარეთ</span></div>
+        <input type="range" id="in-mx" min="0" max="100" step="1" value="15" oninput="manualMagnet()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-i" onclick="toggleIndAuto()">▶ ავტომატური რხევა</button>
+        <button class="action btn-reset" onclick="resetInd()">↺ გაჩერება</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>ფარადეის კანონი და ლენცის წესი:</strong><br>
+        • ინდუქციის ემძ პროპორციულია მაგნიტური ნაკადის ცვლილების სიჩქარისა: <strong>ℰi = −N · (ΔΦ / Δt)</strong>.<br>
+        • როცა მაგნიტი უძრავია (ΔΦ = 0), ინდუქციური დენი კოჭაში <strong>ნულის ტოლია</strong>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">მაგნიტური ნაკადი (Φ)</div><div class="stat-val" id="tel-phi" style="color:#1e3a8a;">0.4 მვბ</div></div>
+        <div class="stat"><div class="stat-label">ინდუქციის ემძ (ℰi)</div><div class="stat-val" id="tel-emf" style="color:#0d9488;">0.00 ვ</div></div>
+        <div class="stat"><div class="stat-label">ინდუქციური დენი (Ii)</div><div class="stat-val" id="tel-icur" style="color:#dc2626;">0.00 ა</div></div>
+        <div class="stat"><div class="stat-label">მაგნიტის მოძრაობა</div><div class="stat-val" id="tel-mstate" style="font-size:0.86rem;">უძრავია</div></div>
+      </div>
+
+      <canvas id="indCanvas" height="340"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#dc2626;"></i> ჩრდილოეთ პოლუსი (N)</span>
+        <span><i class="dot" style="background:#2563eb;"></i> სამხრეთ პოლუსი (S)</span>
+        <span><i class="dot" style="background:#0d9488;"></i> ინდუქციური დენი (Ii)</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  const eCharge = 1.6e-19;
+  let mode = 'lorentz';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'lorentz') || (i === 1 && m === 'induction'));
+    });
+    document.getElementById('mode-lorentz').classList.toggle('hidden', m !== 'lorentz');
+    document.getElementById('mode-induction').classList.toggle('hidden', m !== 'induction');
+    resizeAll();
+  }
+
+  // --- MODE 1: LORENTZ FORCE ---
+  let lRun = true;
+  let lAngle = 0;
+  let pType = 'proton', magB = 0.5, bDir = 'in', velExp = 2.0;
+
+  function getParticleData() {
+    if (pType === 'proton') return { q: eCharge, m: 1.67e-27, sign: 1, name: 'p⁺' };
+    if (pType === 'alpha') return { q: 2 * eCharge, m: 6.64e-27, sign: 1, name: 'α²⁺' };
+    return { q: eCharge, m: 9.11e-31, sign: -1, name: 'e⁻' };
+  }
+
+  function resetLorentz() {
+    lAngle = 0;
+    updateLorentz();
+  }
+
+  function toggleLorentz() {
+    lRun = !lRun;
+    document.getElementById('btn-play-l').textContent = lRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function updateLorentz() {
+    pType = document.getElementById('sel-part').value;
+    magB = parseFloat(document.getElementById('in-B').value);
+    bDir = document.getElementById('sel-bdir').value;
+    velExp = parseFloat(document.getElementById('in-v').value);
+
+    document.getElementById('lbl-B').textContent = magB.toFixed(2) + ' ტლ';
+    document.getElementById('lbl-v').textContent = velExp.toFixed(1) + '·10⁶ მ/წმ';
+
+    const p = getParticleData();
+    const v = velExp * 1e6;
+    const F = p.q * v * magB;
+    const R = (p.m * v) / (p.q * magB);
+    const T = (2 * Math.PI * p.m) / (p.q * magB);
+
+    document.getElementById('tel-fl').textContent = (F * 1e13).toFixed(2) + '·10⁻¹³ ნ';
+    if (R >= 0.01) {
+      document.getElementById('tel-lr').textContent = (R * 100).toFixed(2) + ' სმ';
+    } else {
+      document.getElementById('tel-lr').textContent = (R * 1000).toFixed(2) + ' მმ';
+    }
+
+    if (T >= 1e-9) {
+      document.getElementById('tel-lt').textContent = (T * 1e9).toFixed(1) + ' ნწმ';
+    } else {
+      document.getElementById('tel-lt').textContent = (T * 1e12).toFixed(1) + ' პწმ';
+    }
+
+    // Rotation sense: B into screen (-z), +q moving right (+x) -> F is up (+y on math, -y on screen) -> CCW on screen!
+    const ccw = (p.sign === 1 && bDir === 'in') || (p.sign === -1 && bDir === 'out');
+    document.getElementById('tel-ldir').textContent = ccw ? 'საათის ისრის საწინ.' : 'საათის ისრის მიმ.';
+  }
+
+  function drawLorentz() {
+    const c = document.getElementById('lorentzCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw uniform magnetic field symbols
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.fillStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    const step = 42;
+    for (let x = 28; x < W - 20; x += step) {
+      for (let y = 26; y < H - 20; y += step) {
+        if (bDir === 'in') {
+          ctx.beginPath();
+          ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5);
+          ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5);
+          ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    const p = getParticleData();
+    // Visual radius proportional to v / B (scaled cleanly for canvas)
+    const rawRatio = velExp / magB; // 1.0/1.5 = 0.67 up to 5.0/0.2 = 25
+    const visR = Math.min(H * 0.38, Math.max(32, 24 + rawRatio * 6.5));
+
+    const cx = W / 2, cy = H / 2;
+    const ccw = (p.sign === 1 && bDir === 'in') || (p.sign === -1 && bDir === 'out');
+    const dirSign = ccw ? -1 : 1;
+
+    // Dashed circular orbit
+    ctx.strokeStyle = 'rgba(30, 58, 138, 0.35)';
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, visR, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Current particle coordinates
+    const theta = lAngle * dirSign;
+    const px = cx + visR * Math.cos(theta);
+    const py = cy + visR * Math.sin(theta);
+
+    // Lorentz force vector (always pointing to center cx, cy)
+    const fLen = Math.min(visR - 8, Math.max(26, 22 + velExp * magB * 7));
+    const toCenterAng = Math.atan2(cy - py, cx - px);
+    drawArrow(ctx, px, py, px + Math.cos(toCenterAng) * fLen, py + Math.sin(toCenterAng) * fLen, '#0d9488', 'Fლ', 0, -8);
+
+    // Velocity tangent vector
+    const tangAng = toCenterAng + (ccw ? Math.PI / 2 : -Math.PI / 2);
+    const vLen = 30 + velExp * 8;
+    drawArrow(ctx, px, py, px + Math.cos(tangAng) * vLen, py + Math.sin(tangAng) * vLen, '#f97316', 'v', 8, 0);
+
+    // Particle sphere
+    ctx.fillStyle = p.sign > 0 ? '#dc2626' : '#2563eb';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.name, px, py + 3);
+  }
+
+  // --- MODE 2: ELECTROMAGNETIC INDUCTION ---
+  let indTurns = 200;
+  let magPole = 'N';
+  let magPos = 15; // 0 to 100
+  let prevMagPos = 15;
+  let indAuto = false;
+  let autoPhase = 0;
+  let currentEMF = 0;
+
+  function updateIndParams() {
+    indTurns = parseInt(document.getElementById('in-N').value);
+    magPole = document.getElementById('sel-pole').value;
+    document.getElementById('lbl-N').textContent = indTurns + ' ხვია';
+  }
+
+  function manualMagnet() {
+    indAuto = false;
+    document.getElementById('btn-play-i').textContent = '▶ ავტომატური რხევა';
+    magPos = parseFloat(document.getElementById('in-mx').value);
+  }
+
+  function toggleIndAuto() {
+    indAuto = !indAuto;
+    document.getElementById('btn-play-i').textContent = indAuto ? '❚❚ გაჩერება' : '▶ ავტომატური რხევა';
+  }
+
+  function resetInd() {
+    indAuto = false;
+    document.getElementById('btn-play-i').textContent = '▶ ავტომატური რხევა';
+    magPos = 15;
+    prevMagPos = 15;
+    currentEMF = 0;
+    document.getElementById('in-mx').value = 15;
+  }
+
+  function computeFlux(pos) {
+    // Coil centered at pos = 78
+    const dist = (pos - 78) / 28;
+    const poleSign = magPole === 'N' ? 1 : -1;
+    return poleSign * 2.5 * Math.exp(-dist * dist); // in mWb
+  }
+
+  function drawInduction(dt) {
+    if (indAuto) {
+      autoPhase += 2.6 * dt;
+      magPos = 48 + 38 * Math.sin(autoPhase);
+      document.getElementById('in-mx').value = Math.round(magPos);
+    }
+
+    const flux = computeFlux(magPos);
+    const prevFlux = computeFlux(prevMagPos);
+    const dFluxDt = dt > 0 ? (flux - prevFlux) / dt : 0; // mWb/s
+    prevMagPos = magPos;
+
+    // Smooth EMF display slightly
+    const targetEMF = -(indTurns * dFluxDt) * 1e-3 * 3.5; // Volts scaled for clarity
+    currentEMF = currentEMF * 0.72 + targetEMF * 0.28;
+    if (Math.abs(currentEMF) < 0.02) currentEMF = 0;
+
+    const R_coil = 5.0; // 5 Ohm coil resistance
+    const I_ind = currentEMF / R_coil;
+
+    document.getElementById('lbl-mx').textContent = magPos > 58 ? 'კოჭას შიგნით' : 'კოჭას გარეთ';
+    document.getElementById('tel-phi').textContent = flux.toFixed(2) + ' მვბ';
+    document.getElementById('tel-emf').textContent = currentEMF.toFixed(2) + ' ვ';
+    document.getElementById('tel-icur').textContent = I_ind.toFixed(2) + ' ა';
+
+    const stEl = document.getElementById('tel-mstate');
+    if (Math.abs(currentEMF) < 0.05) {
+      stEl.textContent = 'უძრავია (ΔΦ = 0)';
+      stEl.style.color = '#64748b';
+    } else {
+      stEl.textContent = 'მოძრაობს (ΔΦ ≠ 0)';
+      stEl.style.color = '#0d9488';
+    }
+
+    const c = document.getElementById('indCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cy = H * 0.56;
+    const coilX = W * 0.68;
+    const coilW = 110, coilH = 96;
+
+    // Galvanometer above coil
+    const galvY = 58;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(coilX - coilW / 2 + 10, cy - coilH / 2);
+    ctx.lineTo(coilX - coilW / 2 + 10, galvY);
+    ctx.lineTo(coilX + coilW / 2 - 10, galvY);
+    ctx.lineTo(coilX + coilW / 2 - 10, cy - coilH / 2);
+    ctx.stroke();
+
+    // Galvanometer dial
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(coilX, galvY, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#64748b';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('G', coilX, galvY + 18);
+
+    // Galvanometer needle
+    const maxDefl = Math.PI * 0.38;
+    const defl = Math.max(-maxDefl, Math.min(maxDefl, currentEMF * 0.25));
+    const nAng = -Math.PI / 2 + defl;
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(coilX, galvY);
+    ctx.lineTo(coilX + Math.cos(nAng) * 20, galvY + Math.sin(nAng) * 20);
+    ctx.stroke();
+
+    // Coil back loops
+    const numLoops = Math.min(12, Math.max(5, Math.round(indTurns / 45)));
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < numLoops; i++) {
+      const lx = coilX - coilW / 2 + (coilW / (numLoops - 1)) * i;
+      ctx.beginPath();
+      ctx.ellipse(lx, cy, 12, coilH / 2, 0, Math.PI / 2, (3 * Math.PI) / 2);
+      ctx.stroke();
+    }
+
+    // Permanent Magnet
+    const magW = 120, magH = 38;
+    const magCenterX = 80 + (magPos / 100) * (coilX - 80);
+    const magLeft = magCenterX - magW / 2;
+
+    // Field lines around magnet
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1.3;
+    [-28, -14, 14, 28].forEach(off => {
+      ctx.beginPath();
+      ctx.ellipse(magCenterX, cy + off * 0.6, magW * 0.72, Math.abs(off) + 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Left half and Right half of magnet
+    const leftColor = magPole === 'N' ? '#2563eb' : '#dc2626';
+    const rightColor = magPole === 'N' ? '#dc2626' : '#2563eb';
+    const leftLabel = magPole === 'N' ? 'S' : 'N';
+    const rightLabel = magPole === 'N' ? 'N' : 'S';
+
+    ctx.fillStyle = leftColor;
+    ctx.fillRect(magLeft, cy - magH / 2, magW / 2, magH);
+    ctx.fillStyle = rightColor;
+    ctx.fillRect(magCenterX, cy - magH / 2, magW / 2, magH);
+
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(magLeft, cy - magH / 2, magW, magH);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(leftLabel, magLeft + magW * 0.25, cy + 5);
+    ctx.fillText(rightLabel, magCenterX + magW * 0.25, cy + 5);
+
+    // Coil front loops (drawn over magnet so magnet passes inside coil!)
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 4.5;
+    for (let i = 0; i < numLoops; i++) {
+      const lx = coilX - coilW / 2 + (coilW / (numLoops - 1)) * i;
+      ctx.beginPath();
+      ctx.ellipse(lx, cy, 12, coilH / 2, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+    }
+
+    // Induced current direction arrows on coil
+    if (Math.abs(currentEMF) > 0.08) {
+      const upDir = currentEMF > 0 ? -1 : 1;
+      ctx.fillStyle = '#0d9488';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(upDir < 0 ? '▲ Ii' : '▼ Ii', coilX + coilW / 2 + 28, cy + 4);
+    }
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, label, lx, ly) {
+    const head = 7;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, x2 + (lx || 0), y2 + (ly || 0));
+    }
+  }
+
+  // --- ANIMATION LOOP ---
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.04, (now - lastT) / 1000);
+    lastT = now;
+
+    if (mode === 'lorentz') {
+      if (lRun) {
+        const omega = 1.4 + magB * 1.6;
+        lAngle += omega * dt;
+      }
+      drawLorentz();
+    }
+
+    if (mode === 'induction') {
+      drawInduction(dt);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    ['lorentzCanvas', 'indCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement) c.width = Math.max(320, c.parentElement.clientWidth - 32);
+    });
+    updateLorentz();
+    updateIndParams();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
