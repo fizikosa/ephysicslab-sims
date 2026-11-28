@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ePhysicsLab — 2. ძალები, ხახუნი და დახრილი სიბრტყე</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 12px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.9rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.05rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .toggle-box {
+    display: flex; align-items: center; gap: 8px; background: #fff7ed; border: 1px solid #fed7aa;
+    padding: 8px 10px; border-radius: 8px; margin-top: 10px; font-size: 0.84rem; font-weight: 600; color: #9a3412;
+  }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 0.8rem; font-weight: 700;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚛ ePhysicsLab | 2. ძალები, ხახუნი და დახრილი სიბრტყე</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('horiz')">ჰორიზონტალური ზედაპირი</button>
+      <button class="tab-btn" onclick="switchMode('incline')">დახრილი სიბრტყე</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: ჰორიზონტალური ზედაპირი -->
+  <div id="mode-horiz" class="grid">
+    <div class="card">
+      <h2>პარამეტრების მართვა</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>სხეულის მასა (m)</span><span class="val-tag" id="lbl-hm">5.0 კგ</span></div>
+        <input type="range" id="in-hm" min="1" max="15" step="1" value="5" oninput="resetHoriz()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>გარე წევის ძალა (F)</span><span class="val-tag" id="lbl-hf">20 ნ</span></div>
+        <input type="range" id="in-hf" min="0" max="80" step="2" value="20" oninput="resetHoriz()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ხახუნის კოეფიციენტი (μ)</span><span class="val-tag" id="lbl-hmu">0.30</span></div>
+        <input type="range" id="in-hmu" min="0" max="0.8" step="0.05" value="0.30" oninput="resetHoriz()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-h" onclick="toggleHoriz()">▶ გაშვება</button>
+        <button class="action btn-reset" onclick="resetHoriz()">↺ თავიდან</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setHorizPreset(5, 10, 0.3)">უძრაობის ხახუნი (F &lt; μN)</button>
+        <button class="preset-btn" onclick="setHorizPreset(5, 15, 0.3)">დაძვრის ზღვარი (F = μN)</button>
+        <button class="preset-btn" onclick="setHorizPreset(4, 28, 0.2)">აჩქარებული სრიალი</button>
+        <button class="preset-btn" onclick="setHorizPreset(5, 25, 0)">უხახუნო ზედაპირი</button>
+      </div>
+
+      <div class="hint-box" id="horiz-hint">
+        <strong>მინიშნება (g = 10 მ/წმ²):</strong> სანამ გარე ძალა ნაკლებია მაქსიმალურ ხახუნზე (F &lt; μmg), სხეული უძრავია და ხახუნის ძალა ზუსტად გარე ძალის ტოლია (Fხახ = F).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">მაქს. ხახუნი (μN)</div><div class="stat-val" id="tel-hfmax">15.0 ნ</div></div>
+        <div class="stat"><div class="stat-label">რეალური ხახუნი (Fხახ)</div><div class="stat-val" id="tel-hf">15.0 ნ</div></div>
+        <div class="stat"><div class="stat-label">ტოლქმედი ძალა (Fტოლქ)</div><div class="stat-val" id="tel-hnet">5.0 ნ</div></div>
+        <div class="stat"><div class="stat-label">აჩქარება (a)</div><div class="stat-val" id="tel-ha">1.00 მ/წმ²</div></div>
+      </div>
+
+      <canvas id="horizCanvas" height="330"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#0d9488;"></i> F — წევის ძალა</span>
+        <span><i class="dot" style="background:#dc2626;"></i> Fხახ — ხახუნის ძალა</span>
+        <span><i class="dot" style="background:#1e3a8a;"></i> N — საყრდენის რეაქცია</span>
+        <span><i class="dot" style="background:#7c3aed;"></i> mg — სიმძიმის ძალა</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: დახრილი სიბრტყე -->
+  <div id="mode-incline" class="grid hidden">
+    <div class="card">
+      <h2>დახრილი სიბრტყის პარამეტრები</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>დახრის კუთხე (α)</span><span class="val-tag" id="lbl-ang">30°</span></div>
+        <input type="range" id="in-ang" min="5" max="60" step="5" value="30" oninput="resetIncline()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>სხეულის მასა (m)</span><span class="val-tag" id="lbl-im">4.0 კგ</span></div>
+        <input type="range" id="in-im" min="1" max="12" step="1" value="4" oninput="resetIncline()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ხახუნის კოეფიციენტი (μ)</span><span class="val-tag" id="lbl-imu">0.20</span></div>
+        <input type="range" id="in-imu" min="0" max="0.8" step="0.05" value="0.20" oninput="resetIncline()">
+      </div>
+
+      <div class="toggle-box">
+        <input type="checkbox" id="chk-comp" checked onchange="drawIncline()">
+        <label for="chk-comp">სიმძიმის ძალის მდგენელების ჩვენება (mg·sinα, mg·cosα)</label>
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-i" onclick="toggleIncline()">▶ გაშვება</button>
+        <button class="action btn-reset" onclick="resetIncline()">↺ თავიდან</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setIncPreset(30, 4, 0)">უხახუნო (α=30°, a=5)</button>
+        <button class="preset-btn" onclick="setIncPreset(30, 4, 0.2)">სრიალი ხახუნით</button>
+        <button class="preset-btn" onclick="setIncPreset(20, 5, 0.5)">უძრაობა სიბრტყეზე</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>ფორმულები (g = 10 მ/წმ²):</strong><br>
+        • საყრდენის რეაქცია: <strong>N = mg·cosα</strong><br>
+        • ჩამოსრიალების აჩქარება: <strong>a = g(sinα − μ·cosα)</strong> (თუ tgα &gt; μ).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">რეაქცია (N = mg·cosα)</div><div class="stat-val" id="tel-in">34.6 ნ</div></div>
+        <div class="stat"><div class="stat-label">მდგენელი (mg·sinα)</div><div class="stat-val" id="tel-isin">20.0 ნ</div></div>
+        <div class="stat"><div class="stat-label">ხახუნის ძალა (Fხახ)</div><div class="stat-val" id="tel-if">6.9 ნ</div></div>
+        <div class="stat"><div class="stat-label">აჩქარება (a)</div><div class="stat-val" id="tel-ia">3.27 მ/წმ²</div></div>
+      </div>
+
+      <canvas id="incCanvas" height="400"></canvas>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#7c3aed;"></i> mg — სიმძიმის ძალა</span>
+        <span><i class="dot" style="background:#1e3a8a;"></i> N — რეაქციის ძალა</span>
+        <span><i class="dot" style="background:#dc2626;"></i> Fხახ — ხახუნის ძალა</span>
+        <span><i class="dot" style="background:#f97316;"></i> mg·sinα / mg·cosα</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
+</div>
+
+<script>
+  const g = 10;
+  let mode = 'horiz';
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && m === 'horiz') || (i === 1 && m === 'incline'));
+    });
+    document.getElementById('mode-horiz').classList.toggle('hidden', m !== 'horiz');
+    document.getElementById('mode-incline').classList.toggle('hidden', m !== 'incline');
+    resizeAll();
+  }
+
+  // --- MODE 1: HORIZONTAL ---
+  let hRun = false, hx = 0, hv = 0;
+  let hm = 5, hf = 20, hmu = 0.3;
+
+  function setHorizPreset(m, f, mu) {
+    document.getElementById('in-hm').value = m;
+    document.getElementById('in-hf').value = f;
+    document.getElementById('in-hmu').value = mu;
+    resetHoriz();
+  }
+
+  function calcHoriz() {
+    hm = parseFloat(document.getElementById('in-hm').value);
+    hf = parseFloat(document.getElementById('in-hf').value);
+    hmu = parseFloat(document.getElementById('in-hmu').value);
+
+    document.getElementById('lbl-hm').textContent = hm.toFixed(1) + ' კგ';
+    document.getElementById('lbl-hf').textContent = hf + ' ნ';
+    document.getElementById('lbl-hmu').textContent = hmu.toFixed(2);
+
+    const N = hm * g;
+    const fMax = hmu * N;
+    let fFric = 0, fNet = 0, a = 0;
+
+    if (hf <= fMax && hv === 0) {
+      fFric = hf;
+      fNet = 0;
+      a = 0;
+    } else {
+      fFric = fMax;
+      fNet = Math.max(0, hf - fFric);
+      a = fNet / hm;
+    }
+
+    document.getElementById('tel-hfmax').textContent = fMax.toFixed(1) + ' ნ';
+    document.getElementById('tel-hf').textContent = fFric.toFixed(1) + ' ნ';
+    document.getElementById('tel-hnet').textContent = fNet.toFixed(1) + ' ნ';
+    document.getElementById('tel-ha').textContent = a.toFixed(2) + ' მ/წმ²';
+    return { N, fFric, fNet, a };
+  }
+
+  function resetHoriz() {
+    hRun = false;
+    hx = 0; hv = 0;
+    document.getElementById('btn-play-h').textContent = '▶ გაშვება';
+    calcHoriz();
+    drawHoriz();
+  }
+
+  function toggleHoriz() {
+    hRun = !hRun;
+    document.getElementById('btn-play-h').textContent = hRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function drawHoriz() {
+    const c = document.getElementById('horizCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const { N, fFric, a } = calcHoriz();
+    const groundY = H * 0.62;
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    const offset = (hx * 35) % 50;
+    for (let x = -50; x < W + 50; x += 50) {
+      const gx = x - offset;
+      ctx.beginPath(); ctx.moveTo(gx, groundY); ctx.lineTo(gx - 10, groundY + 12); ctx.stroke();
+    }
+
+    const boxW = 64 + hm * 2.5;
+    const boxH = 48 + hm * 1.8;
+    const cx = Math.min(W - 140, 140 + hx * 28);
+    const cy = groundY - boxH / 2;
+
+    ctx.fillStyle = '#dbeafe';
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(cx - boxW / 2, groundY - boxH, boxW, boxH);
+    ctx.strokeRect(cx - boxW / 2, groundY - boxH, boxW, boxH);
+
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(hm + ' კგ', cx, cy + 4);
+
+    ctx.font = 'bold 13px sans-serif';
+    if (a === 0 && hv === 0) {
+      ctx.fillStyle = '#b45309';
+      ctx.fillText('სხეული უძრავია (F ≤ Fხახ.max)', W / 2, 26);
+    } else {
+      ctx.fillStyle = '#0d9488';
+      ctx.fillText(`მოძრაობს აჩქარებით: a = ${a.toFixed(2)} მ/წმ² | v = ${hv.toFixed(1)} მ/წმ`, W / 2, 26);
+    }
+
+    const scale = 1.6;
+    const mgLen = Math.min(95, N * 0.8);
+    drawArrow(ctx, cx, cy, cx, cy + mgLen, '#7c3aed', `mg=${N.toFixed(0)}ნ`, 10, 0);
+    drawArrow(ctx, cx, cy, cx, cy - mgLen, '#1e3a8a', `N=${N.toFixed(0)}ნ`, 10, -4);
+    if (hf > 0) {
+      const fLen = Math.min(160, hf * scale);
+      drawArrow(ctx, cx + boxW / 2, cy, cx + boxW / 2 + fLen, cy, '#0d9488', `F=${hf}ნ`, -10, -10);
+    }
+    if (fFric > 0) {
+      const frLen = Math.min(140, fFric * scale);
+      drawArrow(ctx, cx - boxW / 2, groundY - 8, cx - boxW / 2 - frLen, groundY - 8, '#dc2626', `Fხახ=${fFric.toFixed(1)}ნ`, -20, -10);
+    }
+  }
+
+  // --- MODE 2: INCLINED PLANE ---
+  let iRun = false, isDist = 0, iv = 0;
+  let angDeg = 30, im = 4, imu = 0.2;
+
+  function setIncPreset(ang, m, mu) {
+    document.getElementById('in-ang').value = ang;
+    document.getElementById('in-im').value = m;
+    document.getElementById('in-imu').value = mu;
+    resetIncline();
+  }
+
+  function calcIncline() {
+    angDeg = parseFloat(document.getElementById('in-ang').value);
+    im = parseFloat(document.getElementById('in-im').value);
+    imu = parseFloat(document.getElementById('in-imu').value);
+
+    document.getElementById('lbl-ang').textContent = angDeg + '°';
+    document.getElementById('lbl-im').textContent = im.toFixed(1) + ' კგ';
+    document.getElementById('lbl-imu').textContent = imu.toFixed(2);
+
+    const rad = (angDeg * Math.PI) / 180;
+    const mg = im * g;
+    const N = mg * Math.cos(rad);
+    const fPar = mg * Math.sin(rad);
+    const fMax = imu * N;
+
+    let fFric = 0, a = 0;
+    if (fPar <= fMax && iv === 0) {
+      fFric = fPar;
+      a = 0;
+    } else {
+      fFric = fMax;
+      a = Math.max(0, (fPar - fFric) / im);
+    }
+
+    document.getElementById('tel-in').textContent = N.toFixed(1) + ' ნ';
+    document.getElementById('tel-isin').textContent = fPar.toFixed(1) + ' ნ';
+    document.getElementById('tel-if').textContent = fFric.toFixed(1) + ' ნ';
+    document.getElementById('tel-ia').textContent = a.toFixed(2) + ' მ/წმ²';
+    return { rad, mg, N, fPar, fFric, a };
+  }
+
+  function resetIncline() {
+    iRun = false;
+    isDist = 0; iv = 0;
+    document.getElementById('btn-play-i').textContent = '▶ გაშვება';
+    calcIncline();
+    drawIncline();
+  }
+
+  function toggleIncline() {
+    iRun = !iRun;
+    document.getElementById('btn-play-i').textContent = iRun ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function drawIncline() {
+    const c = document.getElementById('incCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const { rad, mg, N, fPar, fFric, a } = calcIncline();
+    const showComp = document.getElementById('chk-comp').checked;
+
+    // ავტომატური მასშტაბირება და სამუშაო სივრცის ჩამოწევა ნებისმიერი კუთხისთვის
+    const baseY = H - 28;
+    const leftX = 75;
+    const maxAllowedHeight = H - 135; // ზემოთ ვტოვებთ საკმარის ადგილს ძელაკისა და N ვექტორისთვის
+    const slopeByWidth = Math.min(W - 150, 480);
+    const slopeByHeight = maxAllowedHeight / Math.sin(rad);
+    const slopeLen = Math.min(slopeByWidth, slopeByHeight);
+
+    const rightX = leftX + slopeLen * Math.cos(rad);
+    const topY = baseY - slopeLen * Math.sin(rad);
+
+    // სამკუთხედი სიბრტყე
+    ctx.fillStyle = '#f1f5f9';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(leftX, baseY);
+    ctx.lineTo(rightX, baseY);
+    ctx.lineTo(leftX, topY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // კუთხის რკალი
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.arc(rightX, baseY, 34, Math.PI, Math.PI + rad);
+    ctx.stroke();
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`α=${angDeg}°`, rightX - 68, baseY - 8);
+
+    // ძელაკის პოზიცია დახრილ სიბრტყეზე
+    const startOffset = Math.min(48, slopeLen * 0.22);
+    const maxSlide = Math.max(startOffset + 20, slopeLen - 45);
+    const dPx = Math.min(maxSlide, startOffset + isDist * 35);
+    if (dPx >= maxSlide && iRun) {
+      iRun = false;
+      document.getElementById('btn-play-i').textContent = '▶ გაშვება';
+    }
+
+    const bx = leftX + dPx * Math.cos(rad);
+    const by = topY + dPx * Math.sin(rad);
+
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(rad);
+
+    const bW = 52, bH = 36;
+    ctx.fillStyle = '#dbeafe';
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(-bW / 2, -bH, bW, bH);
+    ctx.strokeRect(-bW / 2, -bH, bW, bH);
+
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(im + 'კგ', 0, -bH / 2 + 4);
+
+    const cx = 0, cy = -bH / 2;
+    const fScale = 1.25;
+
+    // N ვექტორი (სიბრტყის მართობულად ზემოთ)
+    const nLen = Math.min(82, N * fScale);
+    drawArrow(ctx, cx, cy, cx, cy - nLen, '#1e3a8a', 'N', 8, -4);
+
+    // ხახუნის ძალა (სიბრტყის გასწვრივ ზემოთ)
+    if (fFric > 0.1) {
+      const frLen = Math.min(80, fFric * fScale);
+      drawArrow(ctx, cx, 0, cx - frLen, 0, '#dc2626', 'Fხახ', -15, -8);
+    }
+
+    // სიმძიმის ძალის მდგენელები
+    if (showComp) {
+      const parLen = Math.min(82, fPar * fScale);
+      ctx.setLineDash([4, 3]);
+      drawArrow(ctx, cx, cy, cx + parLen, cy, '#f97316', 'mg·sinα', 4, -6);
+      drawArrow(ctx, cx, cy, cx, cy + nLen, '#f97316', 'mg·cosα', 8, 6);
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore();
+
+    // ვერტიკალური mg ვექტორი
+    const boxCenterX = bx + (36 / 2) * Math.sin(rad);
+    const boxCenterY = by - (36 / 2) * Math.cos(rad);
+    const mgLen = Math.min(90, mg * 1.25);
+    drawArrow(ctx, boxCenterX, boxCenterY, boxCenterX, boxCenterY + mgLen, '#7c3aed', `mg=${mg.toFixed(0)}ნ`, 8, 4);
+
+    // სტატუსის ბანერი ზედა მარჯვენა კუთხეში, რომ სამკუთხედს არ გადაეფაროს
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'right';
+    if (a === 0 && iv === 0) {
+      ctx.fillStyle = '#b45309';
+      ctx.fillText('სხეული უძრავია (tgα ≤ μ)', W - 18, 24);
+    } else {
+      ctx.fillStyle = '#0d9488';
+      ctx.fillText(`აჩქარება: a = ${a.toFixed(2)} მ/წმ² | v = ${iv.toFixed(1)} მ/წმ`, W - 18, 24);
+    }
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, label, lx, ly) {
+    const head = 7;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(label, x2 + (lx || 0), y2 + (ly || 0));
+    }
+  }
+
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    if (mode === 'horiz' && hRun) {
+      const { a } = calcHoriz();
+      hv += a * dt;
+      hx += hv * dt;
+      if (hx > 14) hx = 0;
+      drawHoriz();
+    }
+
+    if (mode === 'incline' && iRun) {
+      const { a } = calcIncline();
+      iv += a * dt;
+      isDist += iv * dt;
+      drawIncline();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    ['horizCanvas', 'incCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement) c.width = Math.max(300, c.parentElement.clientWidth - 32);
+    });
+    drawHoriz();
+    drawIncline();
+  }
+
+  window.addEventListener('resize', resizeAll);
+  resetHoriz();
+  resetIncline();
+  resizeAll();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
