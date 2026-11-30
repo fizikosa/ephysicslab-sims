@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>სტატიკა — ბერკეტის წონასწორობის ვირტუალური ლაბორატორია</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --left: #f97316;
+    --right: #10b981;
+    --ok: #22c55e;
+    --warn: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+  header { padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { margin: 0; font-size: 1.15rem; color: var(--accent); }
+  .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; background: #0f172a; border: 1px solid var(--border); }
+  .container { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; flex: 1; max-width: 1300px; width: 100%; margin: 0 auto; }
+  @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+  .canvas-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+  canvas { width: 100%; height: 420px; background: radial-gradient(circle at 50% 30%, #1e293b, #0b1120); border-radius: 8px; display: block; }
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .group { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: rgba(15, 23, 42, 0.45); }
+  .group h3 { margin: 0 0 10px 0; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  label { display: flex; justify-content: space-between; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
+  label span { color: var(--text); font-weight: 600; }
+  input[type="range"] { width: 100%; margin-bottom: 10px; accent-color: var(--accent); cursor: pointer; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .stat-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center; }
+  .stat-box .lbl { font-size: 0.75rem; color: var(--muted); }
+  .stat-box .val { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+  .status-banner { text-align: center; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-top: 10px; border: 1px solid var(--border); }
+  .btn-row { display: flex; gap: 8px; }
+  button { flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-weight: 600; cursor: pointer; transition: 0.15s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+  button.primary:hover { opacity: 0.9; color: #0f172a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚖️ სტატიკა: ბერკეტის წონასწორობა და ძალის მომენტი</h1>
+  <div class="badge">g = 10 მ/წმ² | F₁·d₁ = F₂·d₂</div>
+</header>
+
+<div class="container">
+  <div class="canvas-card">
+    <canvas id="simCanvas"></canvas>
+    <div class="stats">
+      <div class="stat-box">
+        <div class="lbl">მარცხენა მომენტი (M₁ = F₁·d₁)</div>
+        <div class="val" id="m1Val" style="color: var(--left);">0 ნ·მ</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">მარჯვენა მომენტი (M₂ = F₂·d₂)</div>
+        <div class="val" id="m2Val" style="color: var(--right);">0 ნ·მ</div>
+      </div>
+    </div>
+    <div class="status-banner" id="statusBanner">წონასწორობა: M₁ = M₂</div>
+  </div>
+
+  <div class="controls">
+    <div class="group">
+      <h3><span class="dot" style="background: var(--left);"></span> მარცხენა ტვირთი (F₁)</h3>
+      <label>მასა (m₁): <span id="m1Lbl">4 კგ (40 ნ)</span></label>
+      <input type="range" id="mass1" min="1" max="15" step="1" value="4">
+      <label>მხარი (d₁): <span id="d1Lbl">1.5 მ</span></label>
+      <input type="range" id="dist1" min="0.2" max="2.5" step="0.1" value="1.5">
+    </div>
+
+    <div class="group">
+      <h3><span class="dot" style="background: var(--right);"></span> მარჯვენა ტვირთი (F₂)</h3>
+      <label>მასა (m₂): <span id="m2Lbl">6 კგ (60 ნ)</span></label>
+      <input type="range" id="mass2" min="1" max="15" step="1" value="6">
+      <label>მხარი (d₂): <span id="d2Lbl">1.0 მ</span></label>
+      <input type="range" id="dist2" min="0.2" max="2.5" step="0.1" value="1.0">
+    </div>
+
+    <div class="group">
+      <label style="align-items: center; cursor: pointer;">
+        <span>ბერკეტის საკუთარი მასის გათვალისწინება</span>
+        <input type="checkbox" id="beamMassCheck">
+      </label>
+      <div id="beamMassBox" style="display:none; margin-top:8px;">
+        <label>ბერკეტის მასა (m₀): <span id="m0Lbl">2 კგ</span></label>
+        <input type="range" id="mass0" min="1" max="10" step="1" value="2">
+        <label>საყრდენის წანაცვლება (Δx): <span id="pivotLbl">0.0 მ</span></label>
+        <input type="range" id="pivotShift" min="-0.8" max="0.8" step="0.1" value="0">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="primary" id="autoBalanceBtn">გაწონასწორება</button>
+      <button id="resetBtn">საწყისი</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const g = 10;
+
+const mass1El = document.getElementById('mass1');
+const dist1El = document.getElementById('dist1');
+const mass2El = document.getElementById('mass2');
+const dist2El = document.getElementById('dist2');
+const beamMassCheck = document.getElementById('beamMassCheck');
+const beamMassBox = document.getElementById('beamMassBox');
+const mass0El = document.getElementById('mass0');
+const pivotShiftEl = document.getElementById('pivotShift');
+
+let currentAngle = 0;
+
+beamMassCheck.addEventListener('change', () => {
+  beamMassBox.style.display = beamMassCheck.checked ? 'block' : 'none';
+  if (!beamMassCheck.checked) pivotShiftEl.value = 0;
+});
+
+document.getElementById('autoBalanceBtn').addEventListener('click', () => {
+  const m1 = +mass1El.value, d1 = +dist1El.value, m2 = +mass2El.value;
+  let extraM = 0;
+  if (beamMassCheck.checked) {
+    const m0 = +mass0El.value, pShift = +pivotShiftEl.value;
+    // Center of beam is at 0, pivot is at pShift. Moment of beam around pivot = m0 * g * (-pShift)
+    extraM = m0 * (-pShift);
+  }
+  const neededD2 = (m1 * d1 + extraM) / m2;
+  if (neededD2 >= 0.2 && neededD2 <= 2.5) {
+    dist2El.value = neededD2.toFixed(1);
+  } else {
+    // Adjust m2 instead
+    const d2 = +dist2El.value;
+    const neededM2 = Math.round((m1 * d1 + extraM) / d2);
+    if (neededM2 >= 1 && neededM2 <= 15) mass2El.value = neededM2;
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  mass1El.value = 4; dist1El.value = 1.5;
+  mass2El.value = 6; dist2El.value = 1.0;
+  beamMassCheck.checked = false;
+  beamMassBox.style.display = 'none';
+  pivotShiftEl.value = 0;
+});
+
+function resize() {
+  canvas.width = canvas.clientWidth * devicePixelRatio;
+  canvas.height = canvas.clientHeight * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function drawArrow(x, y, len, color, label) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y + len);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x, y + len + 6);
+  ctx.lineTo(x - 6, y + len - 4);
+  ctx.lineTo(x + 6, y + len - 4);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(label, x + 10, y + len * 0.6);
+}
+
+function render() {
+  const W = canvas.clientWidth;
+  const H = canvas.clientHeight;
+  ctx.clearRect(0, 0, W, H);
+
+  const m1 = +mass1El.value;
+  const d1 = +dist1El.value;
+  const m2 = +mass2El.value;
+  const d2 = +dist2El.value;
+  const useBeam = beamMassCheck.checked;
+  const m0 = useBeam ? +mass0El.value : 0;
+  const pShift = useBeam ? +pivotShiftEl.value : 0;
+
+  document.getElementById('m1Lbl').textContent = `${m1} კგ (${m1*g} ნ)`;
+  document.getElementById('d1Lbl').textContent = `${d1.toFixed(1)} მ`;
+  document.getElementById('m2Lbl').textContent = `${m2} კგ (${m2*g} ნ)`;
+  document.getElementById('d2Lbl').textContent = `${d2.toFixed(1)} მ`;
+  document.getElementById('m0Lbl').textContent = `${m0} კგ (${m0*g} ნ)`;
+  document.getElementById('pivotLbl').textContent = `${pShift.toFixed(1)} მ`;
+
+  // Moments around pivot
+  // Left force creates CCW (+), Right force creates CW (-)
+  const M_left = m1 * g * d1 + (pShift > 0 ? m0 * g * pShift : 0);
+  const M_right = m2 * g * d2 + (pShift < 0 ? m0 * g * (-pShift) : 0);
+  const netM = M_left - M_right; // positive -> tilts left down (negative canvas angle)
+
+  document.getElementById('m1Val').textContent = `${M_left.toFixed(1)} ნ·მ`;
+  document.getElementById('m2Val').textContent = `${M_right.toFixed(1)} ნ·მ`;
+
+  const banner = document.getElementById('statusBanner');
+  let targetAngle = 0;
+  if (Math.abs(netM) < 0.05) {
+    banner.textContent = '✅ წონასწორობა მიღწეულია! (ΣM = 0)';
+    banner.style.background = 'rgba(34, 197, 94, 0.15)';
+    banner.style.color = '#4ade80';
+    banner.style.borderColor = '#22c55e';
+    targetAngle = 0;
+  } else if (netM > 0) {
+    banner.textContent = `↺ იხრება მარცხნივ (საათის ისრის საწინააღმდეგოდ) | ΔM = ${netM.toFixed(1)} ნ·მ`;
+    banner.style.background = 'rgba(249, 115, 22, 0.15)';
+    banner.style.color = '#fb923c';
+    banner.style.borderColor = '#f97316';
+    targetAngle = -0.28;
+  } else {
+    banner.textContent = `↻ იხრება მარჯვნივ (საათის ისრის მიმართულებით) | ΔM = ${Math.abs(netM).toFixed(1)} ნ·მ`;
+    banner.style.background = 'rgba(16, 185, 129, 0.15)';
+    banner.style.color = '#34d399';
+    banner.style.borderColor = '#10b981';
+    targetAngle = 0.28;
+  }
+
+  currentAngle += (targetAngle - currentAngle) * 0.08;
+
+  const scale = Math.min(W * 0.16, 110); // px per meter
+  const pivotX = W / 2 + pShift * scale;
+  const pivotY = H * 0.45;
+
+  // Floor
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(30, pivotY + 115);
+  ctx.lineTo(W - 30, pivotY + 115);
+  ctx.stroke();
+
+  // Fulcrum triangle
+  ctx.fillStyle = '#64748b';
+  ctx.beginPath();
+  ctx.moveTo(pivotX, pivotY + 6);
+  ctx.lineTo(pivotX - 24, pivotY + 115);
+  ctx.lineTo(pivotX + 24, pivotY + 115);
+  ctx.closePath();
+  ctx.fill();
+
+  // Beam (total length 5.4m, from -2.7m to +2.7m around geometric center)
+  ctx.save();
+  ctx.translate(pivotX, pivotY);
+  ctx.rotate(currentAngle);
+
+  const leftEndPx = (-2.6 - pShift) * scale;
+  const rightEndPx = (2.6 - pShift) * scale;
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(leftEndPx, -6, rightEndPx - leftEndPx, 12);
+
+  // Ruler ticks every 0.5m from pivot
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  for (let m = -2.5; m <= 2.5; m += 0.5) {
+    const tx = m * scale;
+    if (tx >= leftEndPx && tx <= rightEndPx) {
+      ctx.fillRect(tx - 1, -6, 2, 6);
+      if (Math.abs(m) > 0.01 && Number.isInteger(m * 2)) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`${Math.abs(m).toFixed(1)}მ`, tx, -12);
+        ctx.fillStyle = '#0f172a';
+      }
+    }
+  }
+
+  // Pivot pin
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(0, 0, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Left weight position (-d1 from pivot)
+  const x1 = -d1 * scale;
+  const x2 = d2 * scale;
+
+  // Draw ropes and weights vertically in world space
+  ctx.restore();
+
+  const cosA = Math.cos(currentAngle);
+  const sinA = Math.sin(currentAngle);
+
+  const w1X = pivotX + x1 * cosA;
+  const w1Y = pivotY + x1 * sinA;
+  const w2X = pivotX + x2 * cosA;
+  const w2Y = pivotY + x2 * sinA;
+
+  // Rope & Box 1
+  const box1Size = 24 + m1 * 1.8;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(w1X, w1Y); ctx.lineTo(w1X, w1Y + 45); ctx.stroke();
+  ctx.fillStyle = '#f97316';
+  ctx.fillRect(w1X - box1Size/2, w1Y + 45, box1Size, box1Size);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${m1}კგ`, w1X, w1Y + 45 + box1Size/2 + 4);
+  drawArrow(w1X, w1Y + 45 + box1Size, 25 + m1 * 2.5, '#fb923c', `F₁=${m1*g}ნ`);
+
+  // Rope & Box 2
+  const box2Size = 24 + m2 * 1.8;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.beginPath(); ctx.moveTo(w2X, w2Y); ctx.lineTo(w2X, w2Y + 45); ctx.stroke();
+  ctx.fillStyle = '#10b981';
+  ctx.fillRect(w2X - box2Size/2, w2Y + 45, box2Size, box2Size);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`${m2}კგ`, w2X, w2Y + 45 + box2Size/2 + 4);
+  drawArrow(w2X, w2Y + 45 + box2Size, 25 + m2 * 2.5, '#34d399', `F₂=${m2*g}ნ`);
+
+  // Center of gravity of beam if enabled
+  if (useBeam) {
+    const cgX = pivotX + (-pShift * scale) * cosA;
+    const cgY = pivotY + (-pShift * scale) * sinA;
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(cgX, cgY, 5, 0, Math.PI * 2); ctx.fill();
+    drawArrow(cgX, cgY + 6, 20 + m0 * 2.5, '#38bdf8', `P₀=${m0*g}ნ`);
+  }
+
+  requestAnimationFrame(render);
+}
+render();
+</script>
+</body>
+</html>
