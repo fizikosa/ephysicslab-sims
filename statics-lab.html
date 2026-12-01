@@ -3,340 +3,569 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>სტატიკა — ბერკეტის წონასწორობის ვირტუალური ლაბორატორია</title>
+<title>ePhysicsLab — 4. სტატიკის ვირტუალური ლაბორატორია</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --panel: #1e293b;
-    --border: #334155;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --left: #f97316;
-    --right: #10b981;
-    --ok: #22c55e;
-    --warn: #ef4444;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
   }
-  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
-  header { padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-  header h1 { margin: 0; font-size: 1.15rem; color: var(--accent); }
-  .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; background: #0f172a; border: 1px solid var(--border); }
-  .container { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; flex: 1; max-width: 1300px; width: 100%; margin: 0 auto; }
-  @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
-  .canvas-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
-  canvas { width: 100%; height: 420px; background: radial-gradient(circle at 50% 30%, #1e293b, #0b1120); border-radius: 8px; display: block; }
-  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-  .group { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: rgba(15, 23, 42, 0.45); }
-  .group h3 { margin: 0 0 10px 0; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-  label { display: flex; justify-content: space-between; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
-  label span { color: var(--text); font-weight: 600; }
-  input[type="range"] { width: 100%; margin-bottom: 10px; accent-color: var(--accent); cursor: pointer; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .stat-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center; }
-  .stat-box .lbl { font-size: 0.75rem; color: var(--muted); }
-  .stat-box .val { font-size: 1rem; font-weight: 700; margin-top: 2px; }
-  .status-banner { text-align: center; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; margin-top: 10px; border: 1px solid var(--border); }
-  .btn-row { display: flex; gap: 8px; }
-  button { flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-weight: 600; cursor: pointer; transition: 0.15s; }
-  button:hover { border-color: var(--accent); color: var(--accent); }
-  button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
-  button.primary:hover { opacity: 0.9; color: #0f172a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 320px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 12px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.9rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.05rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .toggle-box {
+    display: flex; align-items: center; gap: 8px; background: #fff7ed; border: 1px solid #fed7aa;
+    padding: 8px 10px; border-radius: 8px; margin-top: 10px; font-size: 0.84rem; font-weight: 600; color: #9a3412;
+  }
+  .status-pill {
+    margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 0.86rem; font-weight: 700; text-align: center;
+    background: #f0fdfa; border: 1px solid #99f6e4; color: #0f766e;
+  }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
 </style>
 </head>
 <body>
-<header>
-  <h1>⚖️ სტატიკა: ბერკეტის წონასწორობა და ძალის მომენტი</h1>
-  <div class="badge">g = 10 მ/წმ² | F₁·d₁ = F₂·d₂</div>
-</header>
-
 <div class="container">
-  <div class="canvas-card">
-    <canvas id="simCanvas"></canvas>
-    <div class="stats">
-      <div class="stat-box">
-        <div class="lbl">მარცხენა მომენტი (M₁ = F₁·d₁)</div>
-        <div class="val" id="m1Val" style="color: var(--left);">0 ნ·მ</div>
+  <header>
+    <h1>⚛ ePhysicsLab | 4. სტატიკა</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('lever')">ბერკეტის წონასწორობა</button>
+      <button class="tab-btn" onclick="switchMode('stability')">სიმძიმის ცენტრი და წონასწორობის სახეები</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: ბერკეტის წონასწორობა -->
+  <div id="mode-lever" class="grid">
+    <div class="card">
+      <h2>პარამეტრების მართვა</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>მარცხენა ტვირთი (m₁)</span><span class="val-tag" id="lbl-m1">4 კგ (40 ნ)</span></div>
+        <input type="range" id="in-m1" min="1" max="15" step="1" value="4" oninput="updateLever()">
       </div>
-      <div class="stat-box">
-        <div class="lbl">მარჯვენა მომენტი (M₂ = F₂·d₂)</div>
-        <div class="val" id="m2Val" style="color: var(--right);">0 ნ·მ</div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მარცხენა მხარი (d₁)</span><span class="val-tag" id="lbl-d1">1.5 მ</span></div>
+        <input type="range" id="in-d1" min="0.2" max="2.5" step="0.1" value="1.5" oninput="updateLever()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მარჯვენა ტვირთი (m₂)</span><span class="val-tag" id="lbl-m2">6 კგ (60 ნ)</span></div>
+        <input type="range" id="in-m2" min="1" max="15" step="1" value="6" oninput="updateLever()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>მარჯვენა მხარი (d₂)</span><span class="val-tag" id="lbl-d2">1.0 მ</span></div>
+        <input type="range" id="in-d2" min="0.2" max="2.5" step="0.1" value="1.0" oninput="updateLever()">
+      </div>
+
+      <div class="toggle-box">
+        <input type="checkbox" id="chk-beam" onchange="updateLever()">
+        <label for="chk-beam">ბერკეტის მასისა და საყრდენის წანაცვლების ჩართვა</label>
+      </div>
+
+      <div id="beam-controls" class="hidden" style="margin-top:10px; padding-top:8px; border-top:1px dashed #fed7aa;">
+        <div class="control-group">
+          <div class="control-header"><span>ბერკეტის მასა (m₀)</span><span class="val-tag" id="lbl-m0">2 კგ</span></div>
+          <input type="range" id="in-m0" min="1" max="10" step="1" value="2" oninput="updateLever()">
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>საყრდენის წანაცვლება (Δx)</span><span class="val-tag" id="lbl-px">0.0 მ</span></div>
+          <input type="range" id="in-px" min="-0.8" max="0.8" step="0.1" value="0" oninput="updateLever()">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" onclick="autoBalance()">⚖ გაწონასწორება</button>
+        <button class="action btn-reset" onclick="resetLever()">↺ თავიდან</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setLeverPreset(4, 1.5, 6, 1.0, false)">ტოლი მომენტები (40×1.5 = 60×1)</button>
+        <button class="preset-btn" onclick="setLeverPreset(10, 0.5, 2, 2.5, false)">5-ჯერ მოგება ძალაში</button>
+        <button class="preset-btn" onclick="setLeverPreset(8, 1.2, 5, 1.2, false)">დარღვეული წონასწორობა</button>
+        <button class="preset-btn" onclick="setLeverPreset(5, 1.0, 3, 2.0, true)">არაერთგვაროვანი საყრდენი</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>მინიშნება:</strong> ბერკეტი წონასწორობაშია მაშინ, როცა საათის ისრის საწინააღმდეგოდ მბრუნავი ძალის მომენტი ($M_1 = F_1 d_1$) ტოლია საათის ისრის მიმართულებით მბრუნავი მომენტისა ($M_2 = F_2 d_2$).
       </div>
     </div>
-    <div class="status-banner" id="statusBanner">წონასწორობა: M₁ = M₂</div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">მარცხენა მომენტი (M₁)</div><div class="stat-val" id="tel-m1">60.0 ნ·მ</div></div>
+        <div class="stat"><div class="stat-label">მარჯვენა მომენტი (M₂)</div><div class="stat-val" id="tel-m2">60.0 ნ·მ</div></div>
+        <div class="stat"><div class="stat-label">საყრდენის რეაქცია (N)</div><div class="stat-val" id="tel-n">100 ნ</div></div>
+        <div class="stat"><div class="stat-label">მოგება ძალაში (F₂/F₁)</div><div class="stat-val" id="tel-gain">1.50×</div></div>
+      </div>
+
+      <canvas id="leverCanvas" height="330"></canvas>
+      <div class="status-pill" id="lever-status">✅ წონასწორობა მიღწეულია: ΣM = 0</div>
+    </div>
   </div>
 
-  <div class="controls">
-    <div class="group">
-      <h3><span class="dot" style="background: var(--left);"></span> მარცხენა ტვირთი (F₁)</h3>
-      <label>მასა (m₁): <span id="m1Lbl">4 კგ (40 ნ)</span></label>
-      <input type="range" id="mass1" min="1" max="15" step="1" value="4">
-      <label>მხარი (d₁): <span id="d1Lbl">1.5 მ</span></label>
-      <input type="range" id="dist1" min="0.2" max="2.5" step="0.1" value="1.5">
-    </div>
+  <!-- რეჟიმი 2: წონასწორობის სახეები -->
+  <div id="mode-stability" class="grid hidden">
+    <div class="card">
+      <h2>წონასწორობის სახის არჩევა</h2>
 
-    <div class="group">
-      <h3><span class="dot" style="background: var(--right);"></span> მარჯვენა ტვირთი (F₂)</h3>
-      <label>მასა (m₂): <span id="m2Lbl">6 კგ (60 ნ)</span></label>
-      <input type="range" id="mass2" min="1" max="15" step="1" value="6">
-      <label>მხარი (d₂): <span id="d2Lbl">1.0 მ</span></label>
-      <input type="range" id="dist2" min="0.2" max="2.5" step="0.1" value="1.0">
-    </div>
+      <div class="presets" style="margin-bottom: 12px;">
+        <button class="preset-btn" style="flex:1;" onclick="setStabType('stable')">მდგრადი</button>
+        <button class="preset-btn" style="flex:1;" onclick="setStabType('unstable')">არამდგრადი</button>
+        <button class="preset-btn" style="flex:1;" onclick="setStabType('neutral')">განურჩეველი</button>
+      </div>
 
-    <div class="group">
-      <label style="align-items: center; cursor: pointer;">
-        <span>ბერკეტის საკუთარი მასის გათვალისწინება</span>
-        <input type="checkbox" id="beamMassCheck">
-      </label>
-      <div id="beamMassBox" style="display:none; margin-top:8px;">
-        <label>ბერკეტის მასა (m₀): <span id="m0Lbl">2 კგ</span></label>
-        <input type="range" id="mass0" min="1" max="10" step="1" value="2">
-        <label>საყრდენის წანაცვლება (Δx): <span id="pivotLbl">0.0 მ</span></label>
-        <input type="range" id="pivotShift" min="-0.8" max="0.8" step="0.1" value="0">
+      <div class="control-group">
+        <div class="control-header"><span>გადახრის კუთხე (θ)</span><span class="val-tag" id="lbl-theta">0°</span></div>
+        <input type="range" id="in-theta" min="-35" max="35" step="1" value="0" oninput="onThetaInput()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-release" onclick="releaseBody()">▶ ხელის გაშვება</button>
+        <button class="action btn-reset" onclick="resetStab()">↺ საწყისი</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>წონასწორობის პირობა საყრდენზე:</strong><br>
+        • სხეული არ გადაყირავდება, სანამ სიმძიმის ცენტრიდან ($C$) დაშვებული ვერტიკალი ($m\vec{g}$) გადის საყრდენის ფართობზე.<br>
+        • <span style="color:#0d9488; font-weight:700;">მდგრადი:</span> გადახრისას სიმძიმის ცენტრი მაღლა იწევს და სხეული უბრუნდება საწყის მდგომარეობას.<br>
+        • <span style="color:#f97316; font-weight:700;">არამდგრადი:</span> მცირე გადახრისთანავე სიმძიმის ცენტრი დაბლა იწევს და სხეული კარგავს წონასწორობას.
       </div>
     </div>
 
-    <div class="btn-row">
-      <button class="primary" id="autoBalanceBtn">გაწონასწორება</button>
-      <button id="resetBtn">საწყისი</button>
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">წონასწორობის ტიპი</div><div class="stat-val" id="tel-stype">მდგრადი</div></div>
+        <div class="stat"><div class="stat-label">გადახრის კუთხე (θ)</div><div class="stat-val" id="tel-ang">0°</div></div>
+        <div class="stat"><div class="stat-label">სიმძიმის ცენტრი (h_c)</div><div class="stat-val" id="tel-hc">მინიმალური</div></div>
+        <div class="stat"><div class="stat-label">მდგომარეობა</div><div class="stat-val" id="tel-sstate">სტაბილური</div></div>
+      </div>
+
+      <canvas id="stabCanvas" height="350"></canvas>
     </div>
   </div>
+
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
 </div>
 
 <script>
-const canvas = document.getElementById('simCanvas');
-const ctx = canvas.getContext('2d');
-const g = 10;
+  const g = 10;
+  let currentMode = 'lever';
 
-const mass1El = document.getElementById('mass1');
-const dist1El = document.getElementById('dist1');
-const mass2El = document.getElementById('mass2');
-const dist2El = document.getElementById('dist2');
-const beamMassCheck = document.getElementById('beamMassCheck');
-const beamMassBox = document.getElementById('beamMassBox');
-const mass0El = document.getElementById('mass0');
-const pivotShiftEl = document.getElementById('pivotShift');
-
-let currentAngle = 0;
-
-beamMassCheck.addEventListener('change', () => {
-  beamMassBox.style.display = beamMassCheck.checked ? 'block' : 'none';
-  if (!beamMassCheck.checked) pivotShiftEl.value = 0;
-});
-
-document.getElementById('autoBalanceBtn').addEventListener('click', () => {
-  const m1 = +mass1El.value, d1 = +dist1El.value, m2 = +mass2El.value;
-  let extraM = 0;
-  if (beamMassCheck.checked) {
-    const m0 = +mass0El.value, pShift = +pivotShiftEl.value;
-    // Center of beam is at 0, pivot is at pShift. Moment of beam around pivot = m0 * g * (-pShift)
-    extraM = m0 * (-pShift);
-  }
-  const neededD2 = (m1 * d1 + extraM) / m2;
-  if (neededD2 >= 0.2 && neededD2 <= 2.5) {
-    dist2El.value = neededD2.toFixed(1);
-  } else {
-    // Adjust m2 instead
-    const d2 = +dist2El.value;
-    const neededM2 = Math.round((m1 * d1 + extraM) / d2);
-    if (neededM2 >= 1 && neededM2 <= 15) mass2El.value = neededM2;
-  }
-});
-
-document.getElementById('resetBtn').addEventListener('click', () => {
-  mass1El.value = 4; dist1El.value = 1.5;
-  mass2El.value = 6; dist2El.value = 1.0;
-  beamMassCheck.checked = false;
-  beamMassBox.style.display = 'none';
-  pivotShiftEl.value = 0;
-});
-
-function resize() {
-  canvas.width = canvas.clientWidth * devicePixelRatio;
-  canvas.height = canvas.clientHeight * devicePixelRatio;
-  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-}
-window.addEventListener('resize', resize);
-resize();
-
-function drawArrow(x, y, len, color, label) {
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x, y + len);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(x, y + len + 6);
-  ctx.lineTo(x - 6, y + len - 4);
-  ctx.lineTo(x + 6, y + len - 4);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText(label, x + 10, y + len * 0.6);
-}
-
-function render() {
-  const W = canvas.clientWidth;
-  const H = canvas.clientHeight;
-  ctx.clearRect(0, 0, W, H);
-
-  const m1 = +mass1El.value;
-  const d1 = +dist1El.value;
-  const m2 = +mass2El.value;
-  const d2 = +dist2El.value;
-  const useBeam = beamMassCheck.checked;
-  const m0 = useBeam ? +mass0El.value : 0;
-  const pShift = useBeam ? +pivotShiftEl.value : 0;
-
-  document.getElementById('m1Lbl').textContent = `${m1} კგ (${m1*g} ნ)`;
-  document.getElementById('d1Lbl').textContent = `${d1.toFixed(1)} მ`;
-  document.getElementById('m2Lbl').textContent = `${m2} კგ (${m2*g} ნ)`;
-  document.getElementById('d2Lbl').textContent = `${d2.toFixed(1)} მ`;
-  document.getElementById('m0Lbl').textContent = `${m0} კგ (${m0*g} ნ)`;
-  document.getElementById('pivotLbl').textContent = `${pShift.toFixed(1)} მ`;
-
-  // Moments around pivot
-  // Left force creates CCW (+), Right force creates CW (-)
-  const M_left = m1 * g * d1 + (pShift > 0 ? m0 * g * pShift : 0);
-  const M_right = m2 * g * d2 + (pShift < 0 ? m0 * g * (-pShift) : 0);
-  const netM = M_left - M_right; // positive -> tilts left down (negative canvas angle)
-
-  document.getElementById('m1Val').textContent = `${M_left.toFixed(1)} ნ·მ`;
-  document.getElementById('m2Val').textContent = `${M_right.toFixed(1)} ნ·მ`;
-
-  const banner = document.getElementById('statusBanner');
-  let targetAngle = 0;
-  if (Math.abs(netM) < 0.05) {
-    banner.textContent = '✅ წონასწორობა მიღწეულია! (ΣM = 0)';
-    banner.style.background = 'rgba(34, 197, 94, 0.15)';
-    banner.style.color = '#4ade80';
-    banner.style.borderColor = '#22c55e';
-    targetAngle = 0;
-  } else if (netM > 0) {
-    banner.textContent = `↺ იხრება მარცხნივ (საათის ისრის საწინააღმდეგოდ) | ΔM = ${netM.toFixed(1)} ნ·მ`;
-    banner.style.background = 'rgba(249, 115, 22, 0.15)';
-    banner.style.color = '#fb923c';
-    banner.style.borderColor = '#f97316';
-    targetAngle = -0.28;
-  } else {
-    banner.textContent = `↻ იხრება მარჯვნივ (საათის ისრის მიმართულებით) | ΔM = ${Math.abs(netM).toFixed(1)} ნ·მ`;
-    banner.style.background = 'rgba(16, 185, 129, 0.15)';
-    banner.style.color = '#34d399';
-    banner.style.borderColor = '#10b981';
-    targetAngle = 0.28;
+  function switchMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && mode === 'lever') || (i === 1 && mode === 'stability'));
+    });
+    document.getElementById('mode-lever').classList.toggle('hidden', mode !== 'lever');
+    document.getElementById('mode-stability').classList.toggle('hidden', mode !== 'stability');
+    resizeAll();
   }
 
-  currentAngle += (targetAngle - currentAngle) * 0.08;
+  // --- რეჟიმი 1: ბერკეტი ---
+  let leverAngle = 0, targetLeverAngle = 0;
 
-  const scale = Math.min(W * 0.16, 110); // px per meter
-  const pivotX = W / 2 + pShift * scale;
-  const pivotY = H * 0.45;
+  function setLeverPreset(m1, d1, m2, d2, useBeam) {
+    document.getElementById('in-m1').value = m1;
+    document.getElementById('in-d1').value = d1;
+    document.getElementById('in-m2').value = m2;
+    document.getElementById('in-d2').value = d2;
+    document.getElementById('chk-beam').checked = useBeam;
+    if (!useBeam) document.getElementById('in-px').value = 0;
+    updateLever();
+  }
 
-  // Floor
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(30, pivotY + 115);
-  ctx.lineTo(W - 30, pivotY + 115);
-  ctx.stroke();
+  function resetLever() {
+    setLeverPreset(4, 1.5, 6, 1.0, false);
+  }
 
-  // Fulcrum triangle
-  ctx.fillStyle = '#64748b';
-  ctx.beginPath();
-  ctx.moveTo(pivotX, pivotY + 6);
-  ctx.lineTo(pivotX - 24, pivotY + 115);
-  ctx.lineTo(pivotX + 24, pivotY + 115);
-  ctx.closePath();
-  ctx.fill();
+  function autoBalance() {
+    const m1 = +document.getElementById('in-m1').value;
+    const d1 = +document.getElementById('in-d1').value;
+    const m2 = +document.getElementById('in-m2').value;
+    const useBeam = document.getElementById('chk-beam').checked;
+    const m0 = useBeam ? +document.getElementById('in-m0').value : 0;
+    const px = useBeam ? +document.getElementById('in-px').value : 0;
 
-  // Beam (total length 5.4m, from -2.7m to +2.7m around geometric center)
-  ctx.save();
-  ctx.translate(pivotX, pivotY);
-  ctx.rotate(currentAngle);
+    const extra = m0 * (-px);
+    const neededD2 = (m1 * d1 + extra) / m2;
+    if (neededD2 >= 0.2 && neededD2 <= 2.5) {
+      document.getElementById('in-d2').value = neededD2.toFixed(1);
+    } else {
+      const d2 = +document.getElementById('in-d2').value;
+      const neededM2 = Math.round((m1 * d1 + extra) / d2);
+      if (neededM2 >= 1 && neededM2 <= 15) document.getElementById('in-m2').value = neededM2;
+    }
+    updateLever();
+  }
 
-  const leftEndPx = (-2.6 - pShift) * scale;
-  const rightEndPx = (2.6 - pShift) * scale;
+  function updateLever() {
+    const m1 = +document.getElementById('in-m1').value;
+    const d1 = +document.getElementById('in-d1').value;
+    const m2 = +document.getElementById('in-m2').value;
+    const d2 = +document.getElementById('in-d2').value;
+    const useBeam = document.getElementById('chk-beam').checked;
+    document.getElementById('beam-controls').classList.toggle('hidden', !useBeam);
+    if (!useBeam) document.getElementById('in-px').value = 0;
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.fillRect(leftEndPx, -6, rightEndPx - leftEndPx, 12);
+    const m0 = useBeam ? +document.getElementById('in-m0').value : 0;
+    const px = useBeam ? +document.getElementById('in-px').value : 0;
 
-  // Ruler ticks every 0.5m from pivot
-  ctx.fillStyle = '#0f172a';
-  ctx.font = '10px sans-serif';
-  ctx.textAlign = 'center';
-  for (let m = -2.5; m <= 2.5; m += 0.5) {
-    const tx = m * scale;
-    if (tx >= leftEndPx && tx <= rightEndPx) {
-      ctx.fillRect(tx - 1, -6, 2, 6);
-      if (Math.abs(m) > 0.01 && Number.isInteger(m * 2)) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(`${Math.abs(m).toFixed(1)}მ`, tx, -12);
-        ctx.fillStyle = '#0f172a';
-      }
+    document.getElementById('lbl-m1').textContent = `${m1} კგ (${m1*g} ნ)`;
+    document.getElementById('lbl-d1').textContent = `${d1.toFixed(1)} მ`;
+    document.getElementById('lbl-m2').textContent = `${m2} კგ (${m2*g} ნ)`;
+    document.getElementById('lbl-d2').textContent = `${d2.toFixed(1)} მ`;
+    document.getElementById('lbl-m0').textContent = `${m0} კგ (${m0*g} ნ)`;
+    document.getElementById('lbl-px').textContent = `${px.toFixed(1)} მ`;
+
+    const M_left = m1 * g * d1 + (px > 0 ? m0 * g * px : 0);
+    const M_right = m2 * g * d2 + (px < 0 ? m0 * g * (-px) : 0);
+    const netM = M_left - M_right;
+    const N_force = (m1 + m2 + m0) * g;
+
+    document.getElementById('tel-m1').textContent = `${M_left.toFixed(1)} ნ·მ`;
+    document.getElementById('tel-m2').textContent = `${M_right.toFixed(1)} ნ·მ`;
+    document.getElementById('tel-n').textContent = `${N_force} ნ`;
+    document.getElementById('tel-gain').textContent = `${(m2 / m1).toFixed(2)}×`;
+
+    const st = document.getElementById('lever-status');
+    if (Math.abs(netM) < 0.05) {
+      targetLeverAngle = 0;
+      st.textContent = '✅ წონასწორობა მიღწეულია: M₁ = M₂ (ΣM = 0)';
+      st.style.background = '#f0fdfa'; st.style.borderColor = '#99f6e4'; st.style.color = '#0f766e';
+    } else if (netM > 0) {
+      targetLeverAngle = -0.24;
+      st.textContent = `↺ მარცხენა მომენტი მეტია (ΔM = ${netM.toFixed(1)} ნ·მ) — იხრება მარცხნივ`;
+      st.style.background = '#fff7ed'; st.style.borderColor = '#fed7aa'; st.style.color = '#9a3412';
+    } else {
+      targetLeverAngle = 0.24;
+      st.textContent = `↻ მარჯვენა მომენტი მეტია (ΔM = ${Math.abs(netM).toFixed(1)} ნ·მ) — იხრება მარჯვნივ`;
+      st.style.background = '#eff6ff'; st.style.borderColor = '#bfdbfe'; st.style.color = '#1e3a8a';
     }
   }
 
-  // Pivot pin
-  ctx.fillStyle = '#38bdf8';
-  ctx.beginPath();
-  ctx.arc(0, 0, 6, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Left weight position (-d1 from pivot)
-  const x1 = -d1 * scale;
-  const x2 = d2 * scale;
-
-  // Draw ropes and weights vertically in world space
-  ctx.restore();
-
-  const cosA = Math.cos(currentAngle);
-  const sinA = Math.sin(currentAngle);
-
-  const w1X = pivotX + x1 * cosA;
-  const w1Y = pivotY + x1 * sinA;
-  const w2X = pivotX + x2 * cosA;
-  const w2Y = pivotY + x2 * sinA;
-
-  // Rope & Box 1
-  const box1Size = 24 + m1 * 1.8;
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(w1X, w1Y); ctx.lineTo(w1X, w1Y + 45); ctx.stroke();
-  ctx.fillStyle = '#f97316';
-  ctx.fillRect(w1X - box1Size/2, w1Y + 45, box1Size, box1Size);
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(`${m1}კგ`, w1X, w1Y + 45 + box1Size/2 + 4);
-  drawArrow(w1X, w1Y + 45 + box1Size, 25 + m1 * 2.5, '#fb923c', `F₁=${m1*g}ნ`);
-
-  // Rope & Box 2
-  const box2Size = 24 + m2 * 1.8;
-  ctx.strokeStyle = '#94a3b8';
-  ctx.beginPath(); ctx.moveTo(w2X, w2Y); ctx.lineTo(w2X, w2Y + 45); ctx.stroke();
-  ctx.fillStyle = '#10b981';
-  ctx.fillRect(w2X - box2Size/2, w2Y + 45, box2Size, box2Size);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(`${m2}კგ`, w2X, w2Y + 45 + box2Size/2 + 4);
-  drawArrow(w2X, w2Y + 45 + box2Size, 25 + m2 * 2.5, '#34d399', `F₂=${m2*g}ნ`);
-
-  // Center of gravity of beam if enabled
-  if (useBeam) {
-    const cgX = pivotX + (-pShift * scale) * cosA;
-    const cgY = pivotY + (-pShift * scale) * sinA;
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath(); ctx.arc(cgX, cgY, 5, 0, Math.PI * 2); ctx.fill();
-    drawArrow(cgX, cgY + 6, 20 + m0 * 2.5, '#38bdf8', `P₀=${m0*g}ნ`);
+  function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+    const head = 7;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(label, x2 + 8, (y1 + y2) / 2 + 4);
+    }
   }
 
-  requestAnimationFrame(render);
-}
-render();
+  function drawLeverCanvas() {
+    const c = document.getElementById('leverCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const m1 = +document.getElementById('in-m1').value;
+    const d1 = +document.getElementById('in-d1').value;
+    const m2 = +document.getElementById('in-m2').value;
+    const d2 = +document.getElementById('in-d2').value;
+    const useBeam = document.getElementById('chk-beam').checked;
+    const m0 = useBeam ? +document.getElementById('in-m0').value : 0;
+    const pxShift = useBeam ? +document.getElementById('in-px').value : 0;
+
+    const scale = Math.min((W - 120) / 5.4, 115);
+    const pivotX = W / 2 + pxShift * scale;
+    const pivotY = H * 0.44;
+
+    // იატაკი
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(24, pivotY + 125); ctx.lineTo(W - 24, pivotY + 125); ctx.stroke();
+
+    // საყრდენი სამკუთხედი
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(pivotX, pivotY + 6);
+    ctx.lineTo(pivotX - 22, pivotY + 125);
+    ctx.lineTo(pivotX + 22, pivotY + 125);
+    ctx.closePath();
+    ctx.fill();
+
+    // რეაქციის ძალა N
+    drawArrow(ctx, pivotX, pivotY + 18, pivotX, pivotY - 48, '#0d9488', `N=${(m1+m2+m0)*g}ნ`);
+
+    // ბერკეტი
+    ctx.save();
+    ctx.translate(pivotX, pivotY);
+    ctx.rotate(leverAngle);
+
+    const leftEnd = (-2.6 - pxShift) * scale;
+    const rightEnd = (2.6 - pxShift) * scale;
+
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(leftEnd, -5, rightEnd - leftEnd, 10);
+
+    // დანაყოფები
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'center';
+    for (let m = -2.5; m <= 2.5; m += 0.5) {
+      const tx = m * scale;
+      if (tx >= leftEnd && tx <= rightEnd) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(tx - 1, -5, 2, 5);
+        if (Math.abs(m) > 0.01 && Number.isInteger(m * 2)) {
+          ctx.fillStyle = '#475569';
+          ctx.fillText(Math.abs(m).toFixed(1) + 'მ', tx, -10);
+        }
+      }
+    }
+
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    const cosA = Math.cos(leverAngle), sinA = Math.sin(leverAngle);
+    const x1 = pivotX - d1 * scale * cosA, y1 = pivotY - d1 * scale * sinA;
+    const x2 = pivotX + d2 * scale * cosA, y2 = pivotY + d2 * scale * sinA;
+
+    // ტვირთი 1 (მარცხენა)
+    const b1 = 22 + m1 * 1.4;
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1, y1 + 36); ctx.stroke();
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(x1 - b1 / 2, y1 + 36, b1, b1);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(m1 + 'კგ', x1, y1 + 36 + b1 / 2 + 4);
+    drawArrow(ctx, x1, y1 + 36 + b1, x1, y1 + 36 + b1 + 22 + m1 * 2, '#f97316', `F₁=${m1*g}ნ`);
+
+    // ტვირთი 2 (მარჯვენა)
+    const b2 = 22 + m2 * 1.4;
+    ctx.strokeStyle = '#64748b';
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2, y2 + 36); ctx.stroke();
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(x2 - b2 / 2, y2 + 36, b2, b2);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(m2 + 'კგ', x2, y2 + 36 + b2 / 2 + 4);
+    drawArrow(ctx, x2, y2 + 36 + b2, x2, y2 + 36 + b2 + 22 + m2 * 2, '#1e3a8a', `F₂=${m2*g}ნ`);
+
+    if (useBeam) {
+      const cgX = pivotX - pxShift * scale * cosA;
+      const cgY = pivotY - pxShift * scale * sinA;
+      ctx.fillStyle = '#0d9488';
+      ctx.beginPath(); ctx.arc(cgX, cgY, 4.5, 0, Math.PI * 2); ctx.fill();
+      drawArrow(ctx, cgX, cgY + 5, cgX, cgY + 35 + m0 * 2, '#0d9488', `P₀=${m0*g}ნ`);
+    }
+  }
+
+  // --- რეჟიმი 2: წონასწორობის სახეები ---
+  let stabType = 'stable';
+  let theta = 0; // გრადუსებში
+  let omegaStab = 0;
+  let released = false;
+
+  function setStabType(type) {
+    stabType = type;
+    resetStab();
+  }
+
+  function onThetaInput() {
+    released = false;
+    omegaStab = 0;
+    theta = +document.getElementById('in-theta').value;
+    updateStabUI();
+  }
+
+  function releaseBody() {
+    released = true;
+    if (Math.abs(theta) < 1 && stabType === 'unstable') theta = 2;
+  }
+
+  function resetStab() {
+    released = false;
+    theta = 0;
+    omegaStab = 0;
+    document.getElementById('in-theta').value = 0;
+    updateStabUI();
+  }
+
+  function updateStabUI() {
+    document.getElementById('lbl-theta').textContent = Math.round(theta) + '°';
+    document.getElementById('tel-ang').textContent = Math.round(theta) + '°';
+
+    const names = { stable: 'მდგრადი', unstable: 'არამდგრადი', neutral: 'განურჩეველი' };
+    const hcs = { stable: 'მინიმალური', unstable: 'მაქსიმალური', neutral: 'უცვლელი' };
+    document.getElementById('tel-stype').textContent = names[stabType];
+    document.getElementById('tel-hc').textContent = hcs[stabType];
+
+    let stateTxt = 'წონასწორობაში';
+    if (Math.abs(theta) > 1) {
+      if (stabType === 'stable') stateTxt = 'ბრუნდება უკან';
+      else if (stabType === 'unstable') stateTxt = 'ყირავდება!';
+      else stateTxt = 'რჩება ადგილზე';
+    }
+    document.getElementById('tel-sstate').textContent = stateTxt;
+  }
+
+  function drawStabCanvas() {
+    const c = document.getElementById('stabCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2, baseY = H * 0.72;
+    const rad = (theta * Math.PI) / 180;
+
+    if (stabType === 'stable') {
+      // ჩაზნექილი ზედაპირი
+      const R = 140;
+      const bowlCY = baseY - R;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, bowlCY, R, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke();
+
+      const rBall = 18;
+      const bx = cx + (R - rBall) * Math.sin(rad);
+      const by = bowlCY + (R - rBall) * Math.cos(rad);
+
+      ctx.fillStyle = '#0d9488';
+      ctx.beginPath(); ctx.arc(bx, by, rBall, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
+      drawArrow(ctx, bx, by, bx, by + 55, '#f97316', 'mg');
+    } else if (stabType === 'unstable') {
+      // ამოზნექილი ზედაპირი
+      const R = 140;
+      const hillCY = baseY + R - 90;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, hillCY, R, 1.25 * Math.PI, 1.75 * Math.PI); ctx.stroke();
+
+      const rBall = 18;
+      const bx = cx + (R + rBall) * Math.sin(rad);
+      const by = hillCY - (R + rBall) * Math.cos(rad);
+
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(bx, by, rBall, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
+      drawArrow(ctx, bx, by, bx, by + 55, '#1e3a8a', 'mg');
+    } else {
+      // ჰორიზონტალური სიბრტყე
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(80, baseY); ctx.lineTo(W - 80, baseY); ctx.stroke();
+
+      const rBall = 24;
+      const bx = cx + theta * 3.5;
+      const by = baseY - rBall;
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath(); ctx.arc(bx, by, rBall, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
+      drawArrow(ctx, bx, by, bx, by + 55, '#0d9488', 'mg');
+    }
+  }
+
+  function loop() {
+    leverAngle += (targetLeverAngle - leverAngle) * 0.1;
+    if (currentMode === 'lever') drawLeverCanvas();
+
+    if (currentMode === 'stability') {
+      if (released) {
+        if (stabType === 'stable') {
+          const acc = -0.08 * theta;
+          omegaStab = (omegaStab + acc) * 0.94;
+          theta += omegaStab;
+        } else if (stabType === 'unstable') {
+          if (Math.abs(theta) < 42) {
+            omegaStab += 0.06 * Math.sign(theta || 1);
+            theta += omegaStab;
+          }
+        }
+        document.getElementById('in-theta').value = Math.max(-35, Math.min(35, Math.round(theta)));
+        updateStabUI();
+      }
+      drawStabCanvas();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function resizeAll() {
+    ['leverCanvas', 'stabCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement && c.parentElement.clientWidth > 100) {
+        c.width = c.parentElement.clientWidth - 32;
+      }
+    });
+    if (document.getElementById('leverCanvas').width < 100) {
+      document.getElementById('leverCanvas').width = 650;
+      document.getElementById('stabCanvas').width = 650;
+    }
+  }
+
+  window.addEventListener('resize', resizeAll);
+  updateLever();
+  updateStabUI();
+  resizeAll();
+  requestAnimationFrame(loop);
 </script>
 </body>
 </html>
