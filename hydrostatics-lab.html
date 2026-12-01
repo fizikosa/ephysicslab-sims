@@ -3,256 +3,319 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ჰიდროსტატიკა — არქიმედეს ძალა და წნევა სითხეში</title>
+<title>ePhysicsLab — 5. ჰიდრო და აეროსტატიკის ვირტუალური ლაბორატორია</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --panel: #1e293b;
-    --border: #334155;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --buoy: #22c55e;
-    --grav: #ef4444;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --accent: #f97316;
+    --teal: #0d9488;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
   }
-  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
-  header { padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-  header h1 { margin: 0; font-size: 1.15rem; color: var(--accent); }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px; border-radius: 12px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
   .tabs { display: flex; gap: 8px; }
-  .tab { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 0.88rem; }
-  .tab.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
-  .container { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; flex: 1; max-width: 1300px; width: 100%; margin: 0 auto; }
-  @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
-  .canvas-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
-  canvas { width: 100%; height: 440px; background: #0b1120; border-radius: 8px; display: block; }
-  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-  .group { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: rgba(15, 23, 42, 0.45); }
-  .group h3 { margin: 0 0 10px 0; font-size: 0.95rem; color: var(--accent); }
-  label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
-  label span { color: var(--text); font-weight: 600; }
-  input[type="range"], select { width: 100%; margin-bottom: 10px; accent-color: var(--accent); }
-  select { padding: 7px; border-radius: 6px; background: #0f172a; color: var(--text); border: 1px solid var(--border); }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-  .stat-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
-  .stat-box .lbl { font-size: 0.74rem; color: var(--muted); }
-  .stat-box .val { font-size: 0.95rem; font-weight: 700; margin-top: 2px; }
-  .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .preset-btns button { flex: 1 1 45%; padding: 6px 8px; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); cursor: pointer; }
-  .preset-btns button:hover { border-color: var(--accent); color: var(--accent); }
+  .tab-btn {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .grid { display: grid; grid-template-columns: 320px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border-radius: 12px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 0.98rem; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .control-group { margin-bottom: 12px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+  .val-tag { color: var(--primary); font-family: monospace; font-size: 0.9rem; background: #eff6ff; padding: 1px 6px; border-radius: 4px; }
+  input[type="range"], select { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select {
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: #f8fafc; color: var(--text); font-weight: 600; font-size: 0.85rem;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem; transition: 0.15s;
+  }
+  .btn-play { background: var(--teal); color: #fff; }
+  .btn-play:hover { background: #0f766e; }
+  .btn-reset { background: #e2e8f0; color: var(--text); }
+  .btn-reset:hover { background: #cbd5e1; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .preset-btn {
+    background: #f8fafc; border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; font-weight: 600; color: var(--text);
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  @media (max-width: 600px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 1.05rem; font-weight: 800; color: var(--primary); font-family: monospace; margin-top: 2px; }
+  canvas { width: 100%; display: block; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+  .toggle-box {
+    display: flex; align-items: center; gap: 8px; background: #fff7ed; border: 1px solid #fed7aa;
+    padding: 8px 10px; border-radius: 8px; margin-top: 10px; font-size: 0.84rem; font-weight: 600; color: #9a3412;
+  }
+  .status-pill {
+    margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 0.86rem; font-weight: 700; text-align: center;
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+  }
+  .hint-box {
+    margin-top: 12px; background: #eff6ff; border-left: 4px solid var(--primary);
+    padding: 10px 12px; border-radius: 6px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .author-footer {
+    margin-top: 14px; text-align: right; font-size: 0.8rem; color: var(--muted); font-weight: 600;
+  }
+  .hidden { display: none; }
 </style>
 </head>
 <body>
-<header>
-  <h1>💧 ჰიდროსტატიკა: არქიმედეს კანონი და ჰიდროსტატიკური წნევა</h1>
-  <div class="tabs">
-    <button class="tab active" id="tabArch">1. არქიმედეს ძალა და ცურვა</button>
-    <button class="tab" id="tabPress">2. ჰიდროსტატიკური წნევა (p = ρgh)</button>
-  </div>
-</header>
-
 <div class="container">
-  <div class="canvas-card">
-    <canvas id="simCanvas"></canvas>
-    <div class="stats" id="statsArch">
-      <div class="stat-box">
-        <div class="lbl">სიმძიმის ძალა (mg)</div>
-        <div class="val" id="fgVal" style="color: var(--grav);">0 ნ</div>
+  <header>
+    <h1>⚛ ePhysicsLab | 5. ჰიდრო და აეროსტატიკა</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchMode('archimedes')">არქიმედეს ძალა და სხეულთა ცურვა</button>
+      <button class="tab-btn" onclick="switchMode('pressure')">ჰიდროსტატიკური წნევა (p = ρgh)</button>
+    </div>
+  </header>
+
+  <!-- რეჟიმი 1: არქიმედეს ძალა -->
+  <div id="mode-archimedes" class="grid">
+    <div class="card">
+      <h2>პარამეტრების მართვა</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>სითხის შერჩევა</span><span class="val-tag" id="lbl-rhof">1000 კგ/მ³</span></div>
+        <select id="sel-fluid" onchange="updateArch()">
+          <option value="800" data-color="rgba(245, 158, 11, 0.24)">ნავთი (800 კგ/მ³)</option>
+          <option value="1000" selected data-color="rgba(14, 165, 233, 0.25)">სუფთა წყალი (1000 კგ/მ³)</option>
+          <option value="1200" data-color="rgba(13, 148, 136, 0.28)">მარილიანი წყალი (1200 კგ/მ³)</option>
+          <option value="13600" data-color="rgba(100, 116, 139, 0.45)">ვერცხლისწყალი (13600 კგ/მ³)</option>
+        </select>
       </div>
-      <div class="stat-box">
-        <div class="lbl">არქიმედეს ძალა (Fₐ)</div>
-        <div class="val" id="faVal" style="color: var(--buoy);">0 ნ</div>
+
+      <div class="control-group">
+        <div class="control-header"><span>სხეულის სიმკვრივე (ρₛ)</span><span class="val-tag" id="lbl-rhos">2500 კგ/მ³</span></div>
+        <input type="range" id="in-rhos" min="200" max="8000" step="100" value="2500" oninput="updateArch()">
       </div>
-      <div class="stat-box">
-        <div class="lbl">წონა სითხეში (P)</div>
-        <div class="val" id="pVal" style="color: var(--accent);">0 ნ</div>
+
+      <div class="control-group">
+        <div class="control-header"><span>სხეულის მოცულობა (V)</span><span class="val-tag" id="lbl-vol">4.0 ლ (0.004 მ³)</span></div>
+        <input type="range" id="in-vol" min="1" max="10" step="1" value="4" oninput="updateArch()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>დინამომეტრის დაშვება</span><span class="val-tag" id="lbl-drop">70%</span></div>
+        <input type="range" id="in-drop" min="0" max="100" step="1" value="70" oninput="updateArch()">
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" onclick="dropFull()">▼ ბოლომდე ჩაშვება</button>
+        <button class="action btn-reset" onclick="resetArch()">↺ თავიდან</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">მასალის სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setMat(600)">ხე (600)</button>
+        <button class="preset-btn" onclick="setMat(900)">ყინული (900)</button>
+        <button class="preset-btn" onclick="setMat(1000)">ტოლი სიმკვრივე (1000)</button>
+        <button class="preset-btn" onclick="setMat(2700)">ალუმინი (2700)</button>
+        <button class="preset-btn" onclick="setMat(7800)">რკინა (7800)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>მინიშნება:</strong> როცა $\rho_{\text{სხ}} < \rho_{\text{სითხ}}$, სხეული ამოტივტივდება და ცურავს ზედაპირზე. ამ დროს ჩაძირული ნაწილის წილი ტოლია $\frac{V_{\text{ჩაძ}}}{V} = \frac{\rho_{\text{სხ}}}{\rho_{\text{სითხ}}}$, ხოლო დინამომეტრის ჩვენება ნულდება!
       </div>
     </div>
-    <div class="stats" id="statsPress" style="display:none;">
-      <div class="stat-box">
-        <div class="lbl">ჩაძირვის სიღრმე (h)</div>
-        <div class="val" id="hVal">0 მ</div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">სიმძიმის ძალა (mg)</div><div class="stat-val" id="tel-fg">100.0 ნ</div></div>
+        <div class="stat"><div class="stat-label">არქიმედეს ძალა (Fₐ)</div><div class="stat-val" id="tel-fa">40.0 ნ</div></div>
+        <div class="stat"><div class="stat-label">წონა სითხეში (P)</div><div class="stat-val" id="tel-p">60.0 ნ</div></div>
+        <div class="stat"><div class="stat-label">ჩაძირული ნაწილი</div><div class="stat-val" id="tel-sub">100%</div></div>
       </div>
-      <div class="stat-box">
-        <div class="lbl">ჰიდროსტატ. წნევა (ρgh)</div>
-        <div class="val" id="phVal" style="color: var(--accent);">0 კპა</div>
+
+      <canvas id="archCanvas" height="330"></canvas>
+      <div class="status-pill" id="arch-status">სხეული სრულად ჩაძირულია: P = mg − Fₐ</div>
+    </div>
+  </div>
+
+  <!-- რეჟიმი 2: ჰიდროსტატიკური წნევა -->
+  <div id="mode-pressure" class="grid hidden">
+    <div class="card">
+      <h2>მანომეტრის მართვა</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>სითხის სიმკვრივე (ρ)</span><span class="val-tag" id="lbl-prho">1000 კგ/მ³</span></div>
+        <select id="sel-pfluid" onchange="updatePress()">
+          <option value="800" data-color="rgba(245, 158, 11, 0.24)">ნავთი (800 კგ/მ³)</option>
+          <option value="1000" selected data-color="rgba(14, 165, 233, 0.25)">წყალი (1000 კგ/მ³)</option>
+          <option value="1200" data-color="rgba(13, 148, 136, 0.28)">მარილიანი წყალი (1200 კგ/მ³)</option>
+          <option value="13600" data-color="rgba(100, 116, 139, 0.45)">ვერცხლისწყალი (13600 კგ/მ³)</option>
+        </select>
       </div>
-      <div class="stat-box">
-        <div class="lbl">სრული წნევა (p₀ + ρgh)</div>
-        <div class="val" id="ptotVal" style="color: var(--buoy);">101.3 კპა</div>
+
+      <div class="control-group">
+        <div class="control-header"><span>ჩაძირვის სიღრმე (h)</span><span class="val-tag" id="lbl-depth">6.0 მ</span></div>
+        <input type="range" id="in-depth" min="0" max="20" step="0.5" value="6" oninput="updatePress()">
       </div>
+
+      <div class="toggle-box">
+        <input type="checkbox" id="chk-atm" checked onchange="updatePress()">
+        <label for="chk-atm">ატმოსფერული წნევის (p₀ = 101.3 კპა) გათვალისწინება</label>
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-reset" onclick="resetPress()">↺ საწყისი</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>პასკალისა და ჰიდროსტატიკის კანონი:</strong><br>
+        • $h$ სიღრმეზე სითხის სვეტის წნევაა $p = \rho g h$ და იგი ერთნაირია ყველა მიმართულებით (ზევით, ქვევით, გვერდებზე).<br>
+        • სრული წნევა ტოლია $p_{\text{სრ}} = p_0 + \rho g h$ (ყოველ $10\\text{ მ}$ წყალში წნევა იზრდება $\approx 100\\text{ კპა}$-ით).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">სიღრმე (h)</div><div class="stat-val" id="tel-h">6.0 მ</div></div>
+        <div class="stat"><div class="stat-label">ატმოსფერული (p₀)</div><div class="stat-val" id="tel-p0">101.3 კპა</div></div>
+        <div class="stat"><div class="stat-label">ჰიდროსტატ. (ρgh)</div><div class="stat-val" id="tel-ph">60.0 კპა</div></div>
+        <div class="stat"><div class="stat-label">სრული წნევა (p_სრ)</div><div class="stat-val" id="tel-ptot">161.3 კპა</div></div>
+      </div>
+
+      <canvas id="pressCanvas" height="350"></canvas>
     </div>
   </div>
 
-  <div class="controls">
-    <div class="group">
-      <h3>სითხის პარამეტრები</h3>
-      <label>სითხის ტიპი:</label>
-      <select id="fluidSelect">
-        <option value="800" data-color="rgba(250, 204, 21, 0.35)">ნავთი (ρ = 800 კგ/მ³)</option>
-        <option value="1000" selected data-color="rgba(56, 189, 248, 0.38)">სუფთა წყალი (ρ = 1000 კგ/მ³)</option>
-        <option value="1200" data-color="rgba(45, 212, 191, 0.42)">მარილიანი წყალი (ρ = 1200 კგ/მ³)</option>
-        <option value="13600" data-color="rgba(148, 163, 184, 0.65)">ვერცხლისწყალი (ρ = 13600 კგ/მ³)</option>
-      </select>
-    </div>
-
-    <div class="group" id="ctrlArch">
-      <h3>სხეულის პარამეტრები</h3>
-      <label>სხეულის სიმკვრივე (ρₛ): <span id="rhoSLbl">2500 კგ/მ³</span></label>
-      <input type="range" id="rhoS" min="200" max="8000" step="100" value="2500">
-
-      <label>სხეულის მოცულობა (V): <span id="volLbl">0.004 მ³ (4 ლ)</span></label>
-      <input type="range" id="volS" min="1" max="10" step="1" value="4">
-
-      <label>ჩაშვების სიმაღლე (დინამომეტრი): <span id="dropLbl">65%</span></label>
-      <input type="range" id="dropSlider" min="0" max="100" step="1" value="65">
-
-      <div class="preset-btns">
-        <button data-rho="600">ხე (600)</button>
-        <button data-rho="900">ყინული (900)</button>
-        <button data-rho="2700">ალუმინი (2700)</button>
-        <button data-rho="7800">რკინა (7800)</button>
-      </div>
-    </div>
-
-    <div class="group" id="ctrlPress" style="display:none;">
-      <h3>წნევის ზონდის მართვა</h3>
-      <label>ჩაძირვის სიღრმე (h): <span id="depthLbl">5.0 მ</span></label>
-      <input type="range" id="depthSlider" min="0" max="20" step="0.5" value="5">
-      <label style="align-items:center; cursor:pointer; margin-top:6px;">
-        <span>ატმოსფერული წნევა (p₀ = 101.3 კპა)</span>
-        <input type="checkbox" id="atmCheck" checked>
-      </label>
-    </div>
-  </div>
+  <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
 </div>
 
 <script>
-const canvas = document.getElementById('simCanvas');
-const ctx = canvas.getContext('2d');
-const g = 10;
+  const g = 10;
+  let currentMode = 'archimedes';
 
-let mode = 'arch';
-const tabArch = document.getElementById('tabArch');
-const tabPress = document.getElementById('tabPress');
+  function switchMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && mode === 'archimedes') || (i === 1 && mode === 'pressure'));
+    });
+    document.getElementById('mode-archimedes').classList.toggle('hidden', mode !== 'archimedes');
+    document.getElementById('mode-pressure').classList.toggle('hidden', mode !== 'pressure');
+    resizeAll();
+  }
 
-tabArch.addEventListener('click', () => {
-  mode = 'arch';
-  tabArch.classList.add('active'); tabPress.classList.remove('active');
-  document.getElementById('ctrlArch').style.display = 'block';
-  document.getElementById('statsArch').style.display = 'grid';
-  document.getElementById('ctrlPress').style.display = 'none';
-  document.getElementById('statsPress').style.display = 'none';
-});
+  function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 5) return;
+    const head = 7;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(label, x2 + 8, (y1 + y2) / 2 + 4);
+    }
+  }
 
-tabPress.addEventListener('click', () => {
-  mode = 'press';
-  tabPress.classList.add('active'); tabArch.classList.remove('active');
-  document.getElementById('ctrlPress').style.display = 'block';
-  document.getElementById('statsPress').style.display = 'grid';
-  document.getElementById('ctrlArch').style.display = 'none';
-  document.getElementById('statsArch').style.display = 'none';
-});
+  // --- რეჟიმი 1: არქიმედეს ძალა ---
+  function setMat(rho) {
+    document.getElementById('in-rhos').value = rho;
+    document.getElementById('in-drop').value = 85;
+    updateArch();
+  }
 
-const fluidSelect = document.getElementById('fluidSelect');
-const rhoSEl = document.getElementById('rhoS');
-const volSEl = document.getElementById('volS');
-const dropEl = document.getElementById('dropSlider');
-const depthEl = document.getElementById('depthSlider');
-const atmCheck = document.getElementById('atmCheck');
+  function dropFull() {
+    document.getElementById('in-drop').value = 100;
+    updateArch();
+  }
 
-document.querySelectorAll('.preset-btns button').forEach(btn => {
-  btn.addEventListener('click', () => { rhoSEl.value = btn.dataset.rho; });
-});
+  function resetArch() {
+    document.getElementById('sel-fluid').value = '1000';
+    document.getElementById('in-rhos').value = 2500;
+    document.getElementById('in-vol').value = 4;
+    document.getElementById('in-drop').value = 70;
+    updateArch();
+  }
 
-function resize() {
-  canvas.width = canvas.clientWidth * devicePixelRatio;
-  canvas.height = canvas.clientHeight * devicePixelRatio;
-  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-}
-window.addEventListener('resize', resize);
-resize();
+  function updateArch() {
+    const sel = document.getElementById('sel-fluid');
+    const rhoF = +sel.value;
+    const rhoS = +document.getElementById('in-rhos').value;
+    const volL = +document.getElementById('in-vol').value;
+    const drop = +document.getElementById('in-drop').value;
 
-function drawVector(x, y, dy, color, text) {
-  if (Math.abs(dy) < 4) return;
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x, y + dy);
-  ctx.stroke();
+    document.getElementById('lbl-rhof').textContent = `${rhoF} კგ/მ³`;
+    document.getElementById('lbl-rhos').textContent = `${rhoS} კგ/მ³`;
+    document.getElementById('lbl-vol').textContent = `${volL.toFixed(1)} ლ (${(volL*0.001).toFixed(3)} მ³)`;
+    document.getElementById('lbl-drop').textContent = `${drop}%`;
 
-  const dir = dy > 0 ? 1 : -1;
-  ctx.beginPath();
-  ctx.moveTo(x, y + dy + 6 * dir);
-  ctx.lineTo(x - 6, y + dy - 4 * dir);
-  ctx.lineTo(x + 6, y + dy - 4 * dir);
-  ctx.closePath();
-  ctx.fill();
+    drawArchCanvas();
+  }
 
-  ctx.font = 'bold 12px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(text, x + 10, y + dy * 0.5 + 4);
-}
+  function drawArchCanvas() {
+    const c = document.getElementById('archCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
 
-function render() {
-  const W = canvas.clientWidth;
-  const H = canvas.clientHeight;
-  ctx.clearRect(0, 0, W, H);
+    const sel = document.getElementById('sel-fluid');
+    const rhoF = +sel.value;
+    const fluidColor = sel.options[sel.selectedIndex].dataset.color;
+    const rhoS = +document.getElementById('in-rhos').value;
+    const volL = +document.getElementById('in-vol').value;
+    const V = volL * 0.001;
+    const dropPct = +document.getElementById('in-drop').value / 100;
 
-  const rhoF = +fluidSelect.value;
-  const fluidColor = fluidSelect.options[fluidSelect.selectedIndex].dataset.color;
+    const Fg = rhoS * V * g;
 
-  // Tank geometry
-  const tankW = Math.min(340, W * 0.55);
-  const tankH = 250;
-  const tankX = (W - tankW) / 2;
-  const tankY = H - tankH - 25;
+    const tankW = Math.min(320, W * 0.5);
+    const tankH = 195;
+    const tankX = (W - tankW) / 2;
+    const tankY = H - tankH - 18;
+    const baseWaterY = tankY + 45;
+    const boxSize = 44 + volL * 3;
+    const maxRise = 22 * (volL / 10);
 
-  if (mode === 'arch') {
-    const rhoS = +rhoSEl.value;
-    const V = (+volSEl.value) * 0.001; // m³
-    const dropPct = +dropEl.value / 100;
-
-    document.getElementById('rhoSLbl').textContent = `${rhoS} კგ/მ³`;
-    document.getElementById('volLbl').textContent = `${V.toFixed(3)} მ³ (${+volSEl.value} ლ)`;
-    document.getElementById('dropLbl').textContent = `${Math.round(dropPct*100)}%`;
-
-    const mass = rhoS * V;
-    const Fg = mass * g;
-
-    const boxSize = 48 + (+volSEl.value) * 4;
-    // Lower limit of rope
-    const topAnchorY = 30;
-    const maxRopeY = tankY + tankH - boxSize - 10;
-    const desiredTopY = topAnchorY + 60 + dropPct * (maxRopeY - (topAnchorY + 60));
-
-    // Equilibrium floating depth if rhoS < rhoF
-    const baseWaterY = tankY + 55;
-    let submergedFrac = 0;
-
-    // First estimate water rise: Δh = V_sub / S_tank (visual scaling)
-    const maxRise = 28 * ((+volSEl.value) / 10);
-
-    // Determine if body floats freely when rope goes slack
-    let boxTopY = desiredTopY;
-    let ropeSlack = false;
+    const topYMin = 62;
+    const topYMax = tankY + tankH - boxSize - 6;
+    let boxTopY = topYMin + dropPct * (topYMax - topYMin);
+    let slack = false;
 
     if (rhoS < rhoF) {
-      const eqSubFrac = rhoS / rhoF;
-      // Approximate water surface with equilibrium submergence
-      const eqWaterY = baseWaterY - maxRise * eqSubFrac;
-      const eqBoxTopY = eqWaterY - boxSize * (1 - eqSubFrac);
-      if (desiredTopY >= eqBoxTopY) {
-        boxTopY = eqBoxTopY;
-        ropeSlack = true;
+      const eqFrac = rhoS / rhoF;
+      const eqWaterY = baseWaterY - maxRise * eqFrac;
+      const eqTopY = eqWaterY - boxSize * (1 - eqFrac);
+      if (boxTopY >= eqTopY) {
+        boxTopY = eqTopY;
+        slack = true;
       }
     }
 
-    // Compute exact submerged fraction from boxTopY and water level
-    // waterY = baseWaterY - maxRise * f; f = clamp((boxTopY + boxSize - waterY)/boxSize, 0, 1)
-    // Solve linear equation: f * boxSize = boxTopY + boxSize - baseWaterY + maxRise * f
     let f = (boxTopY + boxSize - baseWaterY) / (boxSize - maxRise);
     f = Math.max(0, Math.min(1, f));
     const waterY = baseWaterY - maxRise * f;
@@ -260,142 +323,187 @@ function render() {
     const Fa = rhoF * g * (V * f);
     const tension = Math.max(0, Fg - Fa);
 
-    document.getElementById('fgVal').textContent = `${Fg.toFixed(1)} ნ`;
-    document.getElementById('faVal').textContent = `${Fa.toFixed(1)} ნ`;
-    document.getElementById('pVal').textContent = `${tension.toFixed(1)} ნ`;
+    document.getElementById('tel-fg').textContent = `${Fg.toFixed(1)} ნ`;
+    document.getElementById('tel-fa').textContent = `${Fa.toFixed(1)} ნ`;
+    document.getElementById('tel-p').textContent = `${tension.toFixed(1)} ნ`;
+    document.getElementById('tel-sub').textContent = `${Math.round(f * 100)}%`;
 
-    // Draw Dynamometer at top
+    const st = document.getElementById('arch-status');
+    if (f === 0) {
+      st.textContent = 'სხეული ჰაერშია: Fₐ = 0, წონა P = mg';
+      st.style.background = '#f8fafc'; st.style.borderColor = '#e2e8f0'; st.style.color = '#475569';
+    } else if (rhoS < rhoF && slack) {
+      st.textContent = `✅ სხეული ცურავს ზედაპირზე (ρ_სხ < ρ_სითხ): Fₐ = mg = ${Fg.toFixed(1)} ნ`;
+      st.style.background = '#f0fdfa'; st.style.borderColor = '#99f6e4'; st.style.color = '#0f766e';
+    } else if (rhoS === rhoF && f === 1) {
+      st.textContent = `⚖ სხეული ცურავს სითხის შიგნით (ρ_სხ = ρ_სითხ): Fₐ = mg`;
+      st.style.background = '#eff6ff'; st.style.borderColor = '#bfdbfe'; st.style.color = '#1e3a8a';
+    } else {
+      st.textContent = `⬇ სხეული იძირება (ρ_სხ > ρ_სითხ): წონა სითხეში შემცირდა ${Fa.toFixed(1)} ნ-ით`;
+      st.style.background = '#fff7ed'; st.style.borderColor = '#fed7aa'; st.style.color = '#9a3412';
+    }
+
     const cx = W / 2;
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(cx - 22, 10, 44, 52);
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(cx - 22, 10, 44, 52);
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 12px sans-serif';
+    // დინამომეტრი
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(cx - 26, 8, 52, 38);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`${tension.toFixed(1)}ნ`, cx, 40);
+    ctx.fillText(`${tension.toFixed(1)}ნ`, cx, 31);
 
-    // Rope
-    ctx.strokeStyle = ropeSlack ? '#475569' : '#cbd5e1';
-    ctx.setLineDash(ropeSlack ? [4, 4] : []);
-    ctx.beginPath();
-    ctx.moveTo(cx, 62);
-    ctx.lineTo(cx, boxTopY);
-    ctx.stroke();
+    // ძაფი
+    ctx.strokeStyle = slack ? '#94a3b8' : '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.setLineDash(slack ? [4, 4] : []);
+    ctx.beginPath(); ctx.moveTo(cx, 46); ctx.lineTo(cx, boxTopY); ctx.stroke();
     ctx.setLineDash([]);
 
-    // Fluid
+    // სითხე
     ctx.fillStyle = fluidColor;
     ctx.fillRect(tankX, waterY, tankW, tankY + tankH - waterY);
 
-    // Body
-    ctx.fillStyle = rhoS < rhoF ? '#d97706' : '#64748b';
-    ctx.fillRect(cx - boxSize/2, boxTopY, boxSize, boxSize);
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(cx - boxSize/2, boxTopY, boxSize, boxSize);
-
+    // სხეული
+    ctx.fillStyle = rhoS < rhoF ? '#f97316' : (rhoS === rhoF ? '#0d9488' : '#1e3a8a');
+    ctx.fillRect(cx - boxSize / 2, boxTopY, boxSize, boxSize);
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 11px sans-serif';
-    ctx.fillText(`${rhoS}`, cx, boxTopY + boxSize/2 - 2);
-    ctx.fillText(`კგ/მ³`, cx, boxTopY + boxSize/2 + 11);
+    ctx.fillText(`${rhoS}`, cx, boxTopY + boxSize / 2 + 4);
 
-    // Force vectors from center of body
+    // ჭურჭლის კედლები
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(tankX, tankY);
+    ctx.lineTo(tankX, tankY + tankH);
+    ctx.lineTo(tankX + tankW, tankY + tankH);
+    ctx.lineTo(tankX + tankW, tankY);
+    ctx.stroke();
+
+    // ძალის ვექტორები
     const midY = boxTopY + boxSize / 2;
-    const vecScale = 0.65;
-    drawVector(cx - 10, midY, Math.min(110, Fg * vecScale), '#ef4444', `mg=${Fg.toFixed(1)}ნ`);
-    drawVector(cx + 10, midY, -Math.min(110, Fa * vecScale), '#22c55e', `Fₐ=${Fa.toFixed(1)}ნ`);
+    const sc = 0.55;
+    drawArrow(ctx, cx - 8, midY, cx - 8, midY + Math.min(85, Fg * sc), '#f97316', `mg=${Fg.toFixed(1)}ნ`);
+    drawArrow(ctx, cx + 8, midY, cx + 8, midY - Math.min(85, Fa * sc), '#0d9488', `Fₐ=${Fa.toFixed(1)}ნ`);
+  }
 
-    // Status label
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '13px sans-serif';
-    ctx.textAlign = 'left';
-    const stateText = f === 0 ? 'სხეული ჰაერშია' :
-      (rhoS < rhoF && ropeSlack) ? `ცურავს ზედაპირზე (ჩაძირულია ${Math.round(f*100)}%)` :
-      (rhoS === rhoF && f === 1) ? 'ცურავს სითხის შიგნით (mg = Fₐ)' :
-      `ჩაძირულია ${Math.round(f*100)}%-ით`;
-    ctx.fillText(stateText, 16, 26);
+  // --- რეჟიმი 2: ჰიდროსტატიკური წნევა ---
+  function resetPress() {
+    document.getElementById('sel-pfluid').value = '1000';
+    document.getElementById('in-depth').value = 6;
+    document.getElementById('chk-atm').checked = true;
+    updatePress();
+  }
 
-  } else {
-    // Hydrostatic pressure mode
-    const h = +depthEl.value; // 0 to 20 m
-    const includeAtm = atmCheck.checked;
-    const p0 = includeAtm ? 101.325 : 0; // kPa
-    const ph = (rhoF * g * h) / 1000; // kPa
+  function updatePress() {
+    const sel = document.getElementById('sel-pfluid');
+    const rho = +sel.value;
+    const h = +document.getElementById('in-depth').value;
+    const atm = document.getElementById('chk-atm').checked;
+
+    const p0 = atm ? 101.3 : 0;
+    const ph = (rho * g * h) / 1000;
     const ptot = p0 + ph;
 
-    document.getElementById('depthLbl').textContent = `${h.toFixed(1)} მ`;
-    document.getElementById('hVal').textContent = `${h.toFixed(1)} მ`;
-    document.getElementById('phVal').textContent = `${ph.toFixed(1)} კპა`;
-    document.getElementById('ptotVal').textContent = `${ptot.toFixed(1)} კპა`;
+    document.getElementById('lbl-prho').textContent = `${rho} კგ/მ³`;
+    document.getElementById('lbl-depth').textContent = `${h.toFixed(1)} მ`;
 
-    const waterY = tankY + 25;
-    const fluidH = tankH - 25;
+    document.getElementById('tel-h').textContent = `${h.toFixed(1)} მ`;
+    document.getElementById('tel-p0').textContent = `${p0.toFixed(1)} კპა`;
+    document.getElementById('tel-ph').textContent = `${ph.toFixed(1)} კპა`;
+    document.getElementById('tel-ptot').textContent = `${ptot.toFixed(1)} კპა`;
+
+    drawPressCanvas();
+  }
+
+  function drawPressCanvas() {
+    const c = document.getElementById('pressCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const sel = document.getElementById('sel-pfluid');
+    const fluidColor = sel.options[sel.selectedIndex].dataset.color;
+    const h = +document.getElementById('in-depth').value;
+    const rho = +sel.value;
+    const p0 = document.getElementById('chk-atm').checked ? 101.3 : 0;
+    const ptot = p0 + (rho * g * h) / 1000;
+
+    const tankW = Math.min(340, W * 0.55);
+    const tankH = 225;
+    const tankX = (W - tankW) / 2;
+    const tankY = H - tankH - 18;
+    const waterY = tankY + 18;
+    const fluidH = tankH - 18;
+
     ctx.fillStyle = fluidColor;
     ctx.fillRect(tankX, waterY, tankW, fluidH);
 
-    // Depth scale on left wall
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '11px sans-serif';
+    // სიღრმის სკალა
+    ctx.fillStyle = '#475569';
+    ctx.font = '11px monospace';
     ctx.textAlign = 'right';
     for (let d = 0; d <= 20; d += 5) {
-      const sy = waterY + (d / 20) * (fluidH - 15);
+      const sy = waterY + (d / 20) * (fluidH - 12);
       ctx.fillRect(tankX - 6, sy, 6, 1.5);
       ctx.fillText(`${d}მ`, tankX - 10, sy + 4);
     }
 
-    // Probe position
-    const probeX = W / 2;
-    const probeY = waterY + (h / 20) * (fluidH - 15);
+    const cx = W / 2;
+    const probeY = waterY + (h / 20) * (fluidH - 12);
 
-    // Tube to surface gauge
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(probeX, 45);
-    ctx.lineTo(probeX, probeY);
-    ctx.stroke();
+    // მილი და მანომეტრი
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(cx, 38); ctx.lineTo(cx, probeY); ctx.stroke();
 
-    // Manometer dial at top
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath(); ctx.arc(probeX, 45, 28, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(cx, 38, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`${ptot.toFixed(0)}`, probeX, 44);
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`${ptot.toFixed(0)}`, cx, 36);
     ctx.font = '9px sans-serif';
-    ctx.fillText(`კპა`, probeX, 55);
+    ctx.fillText('კპა', cx, 48);
 
-    // Sensor head
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath(); ctx.arc(probeX, probeY, 9, 0, Math.PI * 2); ctx.fill();
+    // ზონდის თავი და წნევის ისრები ყველა მხრიდან
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(cx, probeY, 7, 0, Math.PI * 2); ctx.fill();
 
-    // Dashed depth line
-    ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
-    ctx.setLineDash([5, 5]);
+    if (h > 0) {
+      const aLen = Math.min(34, 10 + h * 1.1);
+      drawArrow(ctx, cx - 12 - aLen, probeY, cx - 10, probeY, '#0d9488');
+      drawArrow(ctx, cx + 12 + aLen, probeY, cx + 10, probeY, '#0d9488');
+      drawArrow(ctx, cx, probeY + 12 + aLen, cx, probeY + 10, '#0d9488');
+    }
+
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(tankX, probeY);
-    ctx.lineTo(tankX + tankW, probeY);
+    ctx.moveTo(tankX, tankY);
+    ctx.lineTo(tankX, tankY + tankH);
+    ctx.lineTo(tankX + tankW, tankY + tankH);
+    ctx.lineTo(tankX + tankW, tankY);
     ctx.stroke();
-    ctx.setLineDash([]);
   }
 
-  // Tank walls (U-shape)
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(tankX, tankY);
-  ctx.lineTo(tankX, tankY + tankH);
-  ctx.lineTo(tankX + tankW, tankY + tankH);
-  ctx.lineTo(tankX + tankW, tankY);
-  ctx.stroke();
+  function resizeAll() {
+    ['archCanvas', 'pressCanvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentElement && c.parentElement.clientWidth > 100) {
+        c.width = c.parentElement.clientWidth - 32;
+      }
+    });
+    if (document.getElementById('archCanvas').width < 100) {
+      document.getElementById('archCanvas').width = 650;
+      document.getElementById('pressCanvas').width = 650;
+    }
+    drawArchCanvas();
+    drawPressCanvas();
+  }
 
-  requestAnimationFrame(render);
-}
-render();
+  window.addEventListener('resize', resizeAll);
+  updateArch();
+  updatePress();
+  resizeAll();
 </script>
 </body>
 </html>
