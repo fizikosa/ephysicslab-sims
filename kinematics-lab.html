@@ -24,7 +24,7 @@
     margin-bottom: 14px; box-shadow: 0 4px 12px rgba(30,58,138,0.15);
   }
   header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .tabs { display: flex; gap: 8px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
   .tab-btn {
     background: rgba(255,255,255,0.15); color: #fff; border: none; padding: 8px 14px;
     border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
@@ -89,6 +89,7 @@
     <div class="tabs">
       <button class="tab-btn active" onclick="switchMode('linear')">წრფივი მოძრაობა და გრაფიკები</button>
       <button class="tab-btn" onclick="switchMode('circular')">მოძრაობა წრეწირზე</button>
+      <button class="tab-btn" onclick="switchMode('projectile')">სროლა კუთხით</button>
     </div>
   </header>
 
@@ -208,6 +209,63 @@
     </div>
   </div>
 
+  <!-- რეჟიმი 3: სროლა კუთხით -->
+  <div id="mode-projectile" class="grid hidden">
+    <div class="card">
+      <h2>გასროლის პარამეტრები (g = 10 მ/წმ²)</h2>
+
+      <div class="control-group">
+        <div class="control-header"><span>საწყისი სიჩქარე (v₀)</span><span class="val-tag" id="lbl-pv0">25 მ/წმ</span></div>
+        <input type="range" id="in-pv0" min="10" max="40" step="1" value="25" oninput="resetProj()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>გასროლის კუთხე (α)</span><span class="val-tag" id="lbl-pang">45°</span></div>
+        <input type="range" id="in-pang" min="0" max="90" step="5" value="45" oninput="resetProj()">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>საწყისი სიმაღლე (h₀)</span><span class="val-tag" id="lbl-ph0">0 მ</span></div>
+        <input type="range" id="in-ph0" min="0" max="30" step="2" value="0" oninput="resetProj()">
+      </div>
+
+      <div class="toggle-box">
+        <input type="checkbox" id="chk-pvec" checked onchange="drawProj()">
+        <label for="chk-pvec">სიჩქარის მდგენელების (vₓ, vᵧ) ჩვენება</label>
+      </div>
+
+      <div class="btn-row">
+        <button class="action btn-play" id="btn-play-proj" onclick="toggleProj()">▶ გასროლა</button>
+        <button class="action btn-reset" onclick="resetProj(true)">↺ გასუფთავება</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:0.8rem; font-weight:700; color:var(--muted);">სასწავლო სცენარები:</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setProjPreset(25, 45, 0)">მაქს. სიშორე (45°)</button>
+        <button class="preset-btn" onclick="setProjPreset(25, 30, 0)">კუთხე 30°</button>
+        <button class="preset-btn" onclick="setProjPreset(25, 60, 0)">კუთხე 60° (= 30° სიშორეს)</button>
+        <button class="preset-btn" onclick="setProjPreset(20, 0, 20)">ჰორიზონტალური (h₀=20მ)</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>მოძრაობის დაშლა ღერძებზე:</strong><br>
+        • ჰორიზონტალურად ($x$): თანაბარი მოძრაობა $v_x = v_0 \cos\alpha = \text{const}$.<br>
+        • ვერტიკალურად ($y$): თავისუფალი ვარდნის აჩქარებით $v_y = v_0 \sin\alpha - gt$. უმაღლეს წერტილში ($h_{\max}$) $v_y = 0$, ხოლო $v = v_x$!
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="telemetry">
+        <div class="stat"><div class="stat-label">ფრენის დრო (t_ფრ)</div><div class="stat-val" id="tel-pt">3.54 წმ</div></div>
+        <div class="stat"><div class="stat-label">მაქს. სიმაღლე (h_max)</div><div class="stat-val" id="tel-phmax">15.6 მ</div></div>
+        <div class="stat"><div class="stat-label">ფრენის სიშორე (L)</div><div class="stat-val" id="tel-pl">62.5 მ</div></div>
+        <div class="stat"><div class="stat-label">მიმდინარე სიჩქარე (v)</div><div class="stat-val" id="tel-pv">25.0 მ/წმ</div></div>
+      </div>
+
+      <canvas id="projCanvas" height="360"></canvas>
+    </div>
+  </div>
+
   <footer class="author-footer">იდეის ავტორი: ლაშა სარალიძე</footer>
 </div>
 
@@ -215,14 +273,17 @@
   let currentMode = 'linear';
   function switchMode(mode) {
     currentMode = mode;
+    const modes = ['linear', 'circular', 'projectile'];
     document.querySelectorAll('.tab-btn').forEach((b, i) => {
-      b.classList.toggle('active', (i === 0 && mode === 'linear') || (i === 1 && mode === 'circular'));
+      b.classList.toggle('active', modes[i] === mode);
     });
-    document.getElementById('mode-linear').classList.toggle('hidden', mode !== 'linear');
-    document.getElementById('mode-circular').classList.toggle('hidden', mode !== 'circular');
+    modes.forEach(m => {
+      document.getElementById('mode-' + m).classList.toggle('hidden', m !== mode);
+    });
     resizeAll();
   }
 
+  // --- რეჟიმი 1: წრფივი მოძრაობა ---
   let linRunning = false;
   let t = 0, maxT = 12;
   let x0 = 0, v0 = 10, a = -2;
@@ -430,6 +491,7 @@
   }
 
   function drawArrow(ctx, x1, y1, x2, y2, color) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 4) return;
     const head = 7;
     const ang = Math.atan2(y2 - y1, x2 - x1);
     ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.5;
@@ -441,6 +503,7 @@
     ctx.closePath(); ctx.fill();
   }
 
+  // --- რეჟიმი 2: წრეწირზე მოძრაობა ---
   let circRunning = true;
   let angle = 0;
   let R = 2.0, T_period = 4.0;
@@ -517,6 +580,212 @@
     ctx.fillText('aც', acX + 8, acY + 12);
   }
 
+  // --- რეჟიმი 3: სროლა კუთხით ---
+  const gProj = 10;
+  let projRunning = false;
+  let pt = 0, pTotalT = 3.54, pHmax = 15.6, pRange = 62.5;
+  let projPath = [];
+  let ghostPaths = [];
+
+  function setProjPreset(v0p, ang, h0) {
+    // თუ მომხმარებელი ადარებს 30° და 60° კუთხეებს, შევინახოთ წინა კვალი
+    if (projPath.length > 2) {
+      ghostPaths.push([...projPath]);
+      if (ghostPaths.length > 3) ghostPaths.shift();
+    }
+    document.getElementById('in-pv0').value = v0p;
+    document.getElementById('in-pang').value = ang;
+    document.getElementById('in-ph0').value = h0;
+    resetProj(false);
+    projRunning = true;
+    document.getElementById('btn-play-proj').textContent = '❚❚ პაუზა';
+  }
+
+  function resetProj(clearGhosts = false) {
+    if (clearGhosts) ghostPaths = [];
+    projRunning = false;
+    document.getElementById('btn-play-proj').textContent = '▶ გასროლა';
+    pt = 0;
+
+    const v0p = +document.getElementById('in-pv0').value;
+    const angDeg = +document.getElementById('in-pang').value;
+    const h0 = +document.getElementById('in-ph0').value;
+    const rad = (angDeg * Math.PI) / 180;
+
+    document.getElementById('lbl-pv0').textContent = v0p + ' მ/წმ';
+    document.getElementById('lbl-pang').textContent = angDeg + '°';
+    document.getElementById('lbl-ph0').textContent = h0 + ' მ';
+
+    const vx0 = v0p * Math.cos(rad);
+    const vy0 = v0p * Math.sin(rad);
+
+    // h0 + vy0*t - 0.5*g*t^2 = 0 => 5t^2 - vy0*t - h0 = 0
+    pTotalT = (vy0 + Math.sqrt(vy0 * vy0 + 2 * gProj * h0)) / gProj;
+    pHmax = h0 + (vy0 * vy0) / (2 * gProj);
+    pRange = vx0 * pTotalT;
+
+    document.getElementById('tel-pt').textContent = pTotalT.toFixed(2) + ' წმ';
+    document.getElementById('tel-phmax').textContent = pHmax.toFixed(1) + ' მ';
+    document.getElementById('tel-pl').textContent = pRange.toFixed(1) + ' მ';
+    document.getElementById('tel-pv').textContent = v0p.toFixed(1) + ' მ/წმ';
+
+    projPath = [{ x: 0, y: h0 }];
+    drawProj();
+  }
+
+  function toggleProj() {
+    if (pt >= pTotalT) {
+      if (projPath.length > 2) {
+        ghostPaths.push([...projPath]);
+        if (ghostPaths.length > 3) ghostPaths.shift();
+      }
+      resetProj(false);
+    }
+    projRunning = !projRunning;
+    document.getElementById('btn-play-proj').textContent = projRunning ? '❚❚ პაუზა' : '▶ გაგრძელება';
+  }
+
+  function drawProj() {
+    const c = document.getElementById('projCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 46, padR = 30, padT = 28, padB = 34;
+    const gW = W - padL - padR, gH = H - padT - padB;
+
+    // ფიქსირებული მასშტაბი (მაქს 170 მ სიგრძე, 90 მ სიმაღლე), რომ კუთხეების შედარება თვალსაჩინო იყოს
+    const maxWorldX = 170, maxWorldY = 95;
+    const scale = Math.min(gW / maxWorldX, gH / maxWorldY);
+    const originX = padL;
+    const originY = H - padB;
+
+    const toPxX = wx => originX + wx * scale;
+    const toPxY = wy => originY - wy * scale;
+
+    // ბადე და ღერძები
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+    for (let x = 0; x <= maxWorldX; x += 20) {
+      const px = toPxX(x);
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, originY); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(x + 'მ', px, originY + 15);
+    }
+    for (let y = 0; y <= maxWorldY; y += 20) {
+      const py = toPxY(y);
+      ctx.beginPath(); ctx.moveTo(originX, py); ctx.lineTo(originX + maxWorldX * scale, py); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+      ctx.fillText(y + 'მ', originX - 6, py + 3);
+    }
+
+    // ღერძები
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(originX, padT - 6); ctx.lineTo(originX, originY); ctx.lineTo(originX + maxWorldX * scale + 10, originY); ctx.stroke();
+    ctx.fillStyle = '#1e293b'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('y (მ)', originX - 10, padT - 10);
+    ctx.fillText('x (მ)', originX + maxWorldX * scale + 14, originY + 4);
+
+    const v0p = +document.getElementById('in-pv0').value;
+    const angDeg = +document.getElementById('in-pang').value;
+    const h0 = +document.getElementById('in-ph0').value;
+    const rad = (angDeg * Math.PI) / 180;
+    const vx0 = v0p * Math.cos(rad);
+    const vy0 = v0p * Math.sin(rad);
+
+    // წინა ტრაექტორიები (შესადარებლად)
+    ghostPaths.forEach(gp => {
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      gp.forEach((ptItem, i) => {
+        const px = toPxX(ptItem.x), py = toPxY(ptItem.y);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
+    // მოსალოდნელი სრული პარაბოლა (წინასწარი წყვეტილი კონტური)
+    ctx.strokeStyle = 'rgba(30, 58, 138, 0.25)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const st = (pTotalT * i) / 60;
+      const sx = vx0 * st;
+      const sy = h0 + vy0 * st - 0.5 * gProj * st * st;
+      const px = toPxX(sx), py = toPxY(Math.max(0, sy));
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // უმაღლესი წერტილის (h_max) მონიშვნა
+    if (vy0 > 0) {
+      const tTop = vy0 / gProj;
+      const xTop = vx0 * tTop;
+      const pxTop = toPxX(xTop), pyTop = toPxY(pHmax);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(pxTop, pyTop); ctx.lineTo(pxTop, originY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(pxTop, pyTop, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#475569'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(`h_max = ${pHmax.toFixed(1)}მ`, pxTop + 6, pyTop - 4);
+    }
+
+    // გავლილი რეალური ტრაექტორია
+    if (projPath.length > 1) {
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      projPath.forEach((ptItem, i) => {
+        const px = toPxX(ptItem.x), py = toPxY(ptItem.y);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+
+    // საწყისი პლატფორმა თუ h0 > 0
+    if (h0 > 0) {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(originX - 12, toPxY(h0), 14, originY - toPxY(h0));
+    }
+
+    // მიმდინარე ბურთულა და ვექტორები
+    const curX = vx0 * pt;
+    const curY = Math.max(0, h0 + vy0 * pt - 0.5 * gProj * pt * pt);
+    const curVx = vx0;
+    const curVy = vy0 - gProj * pt;
+    const curV = Math.hypot(curVx, curVy);
+
+    const bpx = toPxX(curX), bpy = toPxY(curY);
+
+    if (document.getElementById('chk-pvec').checked) {
+      const vScale = 1.6;
+      // vx (მწვანე)
+      drawArrow(ctx, bpx, bpy, bpx + curVx * vScale, bpy, '#0d9488');
+      // vy (ლურჯი)
+      drawArrow(ctx, bpx, bpy, bpx, bpy - curVy * vScale, '#2563eb');
+      // სრული სიჩქარე v (ნარინჯისფერი)
+      drawArrow(ctx, bpx, bpy, bpx + curVx * vScale, bpy - curVy * vScale, '#f97316');
+
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillStyle = '#0d9488'; ctx.textAlign = 'left';
+      ctx.fillText('vₓ', bpx + curVx * vScale + 4, bpy + 4);
+      if (Math.abs(curVy) > 1.5) {
+        ctx.fillStyle = '#2563eb';
+        ctx.fillText('vᵧ', bpx + 5, bpy - curVy * vScale);
+      }
+    }
+
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath(); ctx.arc(bpx, bpy, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(bpx, bpy, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+
   let lastTime = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -543,27 +812,54 @@
       drawCircular();
     }
 
+    if (currentMode === 'projectile' && projRunning) {
+      pt += dt;
+      const v0p = +document.getElementById('in-pv0').value;
+      const rad = (+document.getElementById('in-pang').value * Math.PI) / 180;
+      const h0 = +document.getElementById('in-ph0').value;
+      const vx0 = v0p * Math.cos(rad);
+      const vy0 = v0p * Math.sin(rad);
+
+      if (pt >= pTotalT) {
+        pt = pTotalT;
+        projRunning = false;
+        document.getElementById('btn-play-proj').textContent = '▶ გასროლა';
+      }
+
+      const cx = vx0 * pt;
+      const cy = Math.max(0, h0 + vy0 * pt - 0.5 * gProj * pt * pt);
+      const cv = Math.hypot(vx0, vy0 - gProj * pt);
+      projPath.push({ x: cx, y: cy });
+      document.getElementById('tel-pv').textContent = cv.toFixed(1) + ' მ/წმ';
+      drawProj();
+    }
+
     requestAnimationFrame(loop);
   }
 
   function resizeAll() {
-    ['trackCanvas', 'xtCanvas', 'vtCanvas', 'circCanvas'].forEach(id => {
+    ['trackCanvas', 'xtCanvas', 'vtCanvas', 'circCanvas', 'projCanvas'].forEach(id => {
       const c = document.getElementById(id);
-      if (c && c.parentElement) c.width = c.parentElement.clientWidth - 32;
+      if (c && c.parentElement && c.parentElement.clientWidth > 100) {
+        c.width = c.parentElement.clientWidth - 32;
+      }
     });
     if (document.getElementById('trackCanvas').width < 100) {
       document.getElementById('trackCanvas').width = 650;
       document.getElementById('xtCanvas').width = 310;
       document.getElementById('vtCanvas').width = 310;
       document.getElementById('circCanvas').width = 650;
+      document.getElementById('projCanvas').width = 650;
     }
     drawLinearAll();
     drawCircular();
+    drawProj();
   }
 
   window.addEventListener('resize', resizeAll);
   updateCircParams();
   resetLinear();
+  resetProj(true);
   resizeAll();
   requestAnimationFrame(loop);
 </script>
